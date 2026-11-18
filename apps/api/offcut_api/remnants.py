@@ -9,11 +9,11 @@ from sqlalchemy import text
 
 from .database import PersistenceError, require_row, transaction
 from .inspection import Bounds
-from .nesting import Algorithm, NestingRequest, native_request
+from .nesting import Algorithm, BoundedNestingRoute, NestingRequest, native_request
 from .runs import canonical_json, read_run
 from .stock import StockStatus, read_stock
 
-router = APIRouter(prefix="/api", tags=["remnants"])
+router = APIRouter(prefix="/api", tags=["remnants"], route_class=BoundedNestingRoute)
 CALCULATION_VERSION = 1
 ENGINE_VERSION = "remnant_boolean_v1+clipper2_2.0.1"
 MAX_PROPOSAL_BYTES = 4 * 1024 * 1024

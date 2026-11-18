@@ -59,3 +59,27 @@ def test_invalid_saved_layout_cannot_generate_proposal(migrated_database, monkey
     failed = client.post(path, json={})
     assert failed.status_code == 422
     assert failed.json()["code"] == "invalid_saved_layout"
+
+
+def imported_piece(**changes):
+    return {
+        "kind": "imported", "code": str(uuid4()), "location": "Remnant bay",
+        "filename": "leftover.dxf", "outline_mm": [[0, 0], [40, 0], [40, 100], [0, 100]],
+        "rotation_deg": 0, "x_mm": 0, "y_mm": 0, **changes,
+    }
+
+
+def test_review_preserves_holes_and_detects_edge_crossing(migrated_database):
+    stock, _, _, proposal = proposal_for_layout()
+    url = f"/api/remnants/proposals/{proposal['id']}/validate"
+    hole = client.post(url, json={"pieces": [{"kind": "component", "code": "BAD", "component_id": "region-1"}]})
+    assert hole.status_code == 422
+    assert hole.json()["code"] == "unsupported_retained_geometry"
+    left = imported_piece()
+    valid = client.post(url, json={"pieces": [left]})
+    assert valid.status_code == 200, valid.text
+    assert valid.json()["retained_area_mm2"] == 4000
+    crossing = imported_piece(outline_mm=[[0, 0], [100, 0], [100, 20], [0, 20]], y_mm=40)
+    assert client.post(url, json={"pieces": [crossing]}).json()["code"] == "retained_outside_remainder"
+    assert client.post(url, json={"pieces": [left, imported_piece()]}).json()["code"] == "overlapping_retained_pieces"
+    assert client.get(f"/api/stock/{stock['id']}").json() == stock

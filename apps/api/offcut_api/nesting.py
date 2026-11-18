@@ -41,7 +41,7 @@ class BoundedNestingRoute(APIRoute):
                 message = await request.receive()
                 received += len(message.get("body", b""))
                 if received > MAX_REQUEST_BYTES:
-                    raise HTTPException(413, "Nesting request exceeds 512 KiB.")
+                    raise HTTPException(413, "Request exceeds 512 KiB.")
                 return message
 
             length = request.headers.get("content-length")
@@ -49,7 +49,7 @@ class BoundedNestingRoute(APIRoute):
                 if not length.isascii() or not length.isdecimal() or len(length) > 20:
                     return invalid_request(400, "Invalid Content-Length header.")
                 if int(length) > MAX_REQUEST_BYTES:
-                    return invalid_request(413, "Nesting request exceeds 512 KiB.")
+                    return invalid_request(413, "Request exceeds 512 KiB.")
             try:
                 return await handler(Request(request.scope, receive))
             except HTTPException as error:

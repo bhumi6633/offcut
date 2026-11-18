@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from .database import PersistenceError, persistence_error, transaction, unavailable
 from .jobs import router as jobs_router
+from . import retained
 from .remnants import router as remnants_router
 from .runs import router as runs_router
 from .stock import router as stock_router
