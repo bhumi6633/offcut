@@ -203,3 +203,42 @@ def archive_stock(stock_id: UUID, data: RevisionInput):
             UPDATE stock SET status='archived', revision=revision+1, updated_at=now() WHERE id=:id
         """), {"id": stock_id})
         return read_stock(connection, stock_id)
+
+
+class LineageItem(BaseModel):
+    id: UUID
+    code: str
+    status: StockStatus
+    geometry_kind: StockKind
+    parent_stock_id: UUID | None
+    parent_origin_mm: Point | None
+    completion_id: UUID | None
+    originating_job_id: UUID | None
+    originating_run_id: UUID | None
+    originating_algorithm: str | None
+
+
+class StockLineage(BaseModel):
+    stocks: list[LineageItem]
+    truncated: bool
+
+
+@router.get("/{stock_id}/lineage", response_model=StockLineage)
+def get_lineage(stock_id: UUID):
+    with transaction() as connection:
+        chain = connection.execute(text("""
+            WITH RECURSIVE ancestry(id, parent_stock_id, depth, path) AS (
+                SELECT id, parent_stock_id, 0, ARRAY[id] FROM stock WHERE id=:id
+                UNION ALL
+                SELECT parent.id, parent.parent_stock_id, child.depth+1, child.path || parent.id
+                FROM stock parent JOIN ancestry child ON child.parent_stock_id=parent.id
+                WHERE child.depth < 63 AND NOT parent.id=ANY(child.path)
+            )
+            SELECT id, parent_stock_id FROM ancestry ORDER BY depth DESC
+        """), {"id": stock_id}).mappings().all()
+        if not chain:
+            raise PersistenceError(404, "not_found", "Stock sheet was not found.")
+        ids = [item["id"] for item in chain]
+        rows = connection.execute(text(stock_select + " WHERE stock.id=ANY(:ids)"), {"ids": ids}).mappings().all()
+        by_id = {row["id"]: LineageItem.model_validate(row) for row in rows}
+        return StockLineage(stocks=[by_id[item] for item in ids], truncated=chain[0]["parent_stock_id"] is not None)

@@ -1,5 +1,6 @@
 #include "nesting.hpp"
 #include "contour_search.hpp"
+#include "remnants.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -100,4 +101,19 @@ TEST_CASE("Irregular search respects positive margin, spacing and work stops") {
         CHECK(stopped.validation.violations.empty());
         CHECK(stopped.layout.placements.size() + stopped.layout.unplaced.size() == 2);
     }
+}
+
+TEST_CASE("Irregular remainder subtracts parts from actual stock and preserves local coordinates") {
+    const auto request = l_stock(100,40);
+    const auto remainder = nominal_remainder(request, placed(100,40,0,0));
+    CHECK(remainder.stock_area_mm2 == 6400);
+    CHECK(remainder.occupied_area_mm2 == 4000);
+    CHECK(remainder.remainder_area_mm2 == 2400);
+    REQUIRE(remainder.components.size() == 1);
+    CHECK(remainder.components[0].outer == rect(40,60,0,40));
+    CHECK(remainder.components[0].holes.empty());
+    const auto child = validate_retained(remainder.components, {{rect(40,60), 0, {0,40}}});
+    REQUIRE(child.size() == 1);
+    CHECK(child[0].outline == rect(40,60));
+    CHECK(child[0].placed == rect(40,60,0,40));
 }

@@ -131,11 +131,13 @@ NominalRemainder nominal_remainder(const NestingRequest& request, const Layout& 
     const auto validated = validate_layout(request, layout);
     if (!validated.violations.empty()) throw std::invalid_argument("Saved layout failed independent validation.");
 
-    const std::vector<Point> bed{{0, 0}, {request.sheet.width_mm, 0},
-        {request.sheet.width_mm, request.sheet.height_mm}, {0, request.sheet.height_mm}};
-    const auto bed_path = path_of(bed);
+    const auto boundary = stock_boundary(request);
+    const auto bed = boundary ? boundary->contour.points :
+        std::vector<Point>{{0, 0}, {request.sheet.width_mm, 0},
+            {request.sheet.width_mm, request.sheet.height_mm}, {0, request.sheet.height_mm}};
+    const auto bed_path = canonical(boundary ? boundary->contour.path : path_of(bed), true);
     if (signed_area(bed_path) <= contour_area_tolerance_mm2) {
-        throw std::invalid_argument("The stock rectangle collapses at contour precision.");
+        throw std::invalid_argument("The stock outline collapses at contour precision.");
     }
     const Paths64 stock{bed_path};
     Paths64 placed;
@@ -167,7 +169,7 @@ NominalRemainder nominal_remainder(const NestingRequest& request, const Layout& 
     std::ranges::sort(components, [](const auto& a, const auto& b) { return path_order(a.front(), b.front()); });
 
     NominalRemainder result;
-    result.stock_area_mm2 = request.sheet.width_mm * request.sheet.height_mm;
+    result.stock_area_mm2 = validated.metrics.sheet_area_mm2;
     result.occupied_area_mm2 = area(occupied_in_stock);
     result.area_tolerance_mm2 = 4 * total_perimeter / contour_scale +
         16 * std::numeric_limits<double>::epsilon() * result.stock_area_mm2 + 1e-12;

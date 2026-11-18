@@ -1,6 +1,7 @@
 from datetime import datetime
 from math import isclose
 from uuid import UUID, uuid4
+from typing import Literal
 
 import offcut_engine
 from fastapi import APIRouter
@@ -8,20 +9,21 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import text
 
 from .database import PersistenceError, require_row, transaction
-from .inspection import Bounds
+from .inspection import Bounds, PolygonVertices
 from .nesting import Algorithm, BoundedNestingRoute, NestingRequest, native_request
 from .runs import canonical_json, read_run
 from .stock import StockStatus, read_stock
+from .stock_region import StockRegion, stock_region
 
 router = APIRouter(prefix="/api", tags=["remnants"], route_class=BoundedNestingRoute)
-CALCULATION_VERSION = 1
+RemnantAlgorithm = Algorithm | Literal["contour_stock_v2"]
 ENGINE_VERSION = "remnant_boolean_v1+clipper2_2.0.1"
 MAX_PROPOSAL_BYTES = 4 * 1024 * 1024
 
 
 class ProposalInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    algorithm: Algorithm | None = None
+    algorithm: RemnantAlgorithm | None = None
 
 
 class Component(BaseModel):
@@ -38,6 +40,7 @@ class Nominal(BaseModel):
     engine_version: str
     width_mm: float
     height_mm: float
+    stock_outline_mm: PolygonVertices | None = None
     stock_area_mm2: float
     occupied_area_mm2: float
     remainder_area_mm2: float
@@ -57,7 +60,7 @@ class Proposal(BaseModel):
     parent_is_current: bool
     historical_run: bool
     input_fingerprint: str
-    algorithm: Algorithm
+    algorithm: RemnantAlgorithm
     calculation_version: int
     nominal: Nominal
     created_at: datetime
@@ -79,24 +82,27 @@ def read_proposal(connection, proposal_id):
         {"id": proposal_id}).mappings().one_or_none(), "Remnant proposal")
 
 
+def calculation_version(algorithm):
+    return 2 if algorithm == "contour_stock_v2" else 1
+
+
 def find_proposal(connection, run_id, algorithm):
     return connection.execute(text(proposal_select + """
         WHERE p.run_id=:run AND p.algorithm=:algorithm AND p.calculation_version=:version
-    """), {"run": run_id, "algorithm": algorithm, "version": CALCULATION_VERSION}).mappings().one_or_none()
+    """), {"run": run_id, "algorithm": algorithm, "version": calculation_version(algorithm)}).mappings().one_or_none()
 
 
 def require_current_parent(parent, expected_revision):
-    if parent["geometry_kind"] != "rectangle":
-        raise PersistenceError(409, "unsupported_stock", "Completion requires rectangular source stock.")
     if parent["status"] != "available":
         raise PersistenceError(409, "parent_unavailable", "The parent sheet is archived or consumed.")
     if parent["revision"] != expected_revision:
-        raise PersistenceError(409, "revision_conflict", "The parent sheet revision no longer matches the saved layout.")
+        raise PersistenceError(409, "revision_conflict", "The parent stock revision no longer matches the saved layout.")
+    stock_region(parent)
 
 
 def saved_layout(run, algorithm):
     result = run["result"]
-    if run["mode"] == "comparison":
+    if run["mode"] == "comparison" and "contour" in result:
         choice = algorithm or result["recommended_algorithm"]
         layout = result["shelf" if choice == "shelf_baseline_v1" else "contour"]
     else:
@@ -130,7 +136,14 @@ def calculate_nominal(run, result, parent):
                                      p["x_mm"], p["y_mm"], p["outline_mm"]) for p in placed],
             [offcut_engine.Unplaced(p["part_id"], p["instance_id"], p["reason"]) for p in unplaced],
         )
-        native = native_request(request)
+        region = stock_region(parent)
+        recorded_region = run["snapshot"]["stock"].get("region")
+        if recorded_region is not None:
+            if StockRegion.model_validate(recorded_region) != region:
+                raise ValueError("Recorded stock geometry disagrees with the parent revision.")
+        elif region.kind != "rectangle":
+            raise ValueError("The saved run is missing its irregular-stock outline.")
+        native = native_request(request, region.outline_mm or ())
         nominal = offcut_engine.nominal_remainder(native, layout)
         reported = result["metrics"]
         expected_counts = (sum(part.quantity for part in request.parts), len(placed), len(unplaced))
@@ -142,7 +155,9 @@ def calculate_nominal(run, result, parent):
     except (ValueError, TypeError, KeyError, ValidationError, RuntimeError) as error:
         raise PersistenceError(422, "invalid_saved_layout", str(error)) from error
     return Nominal(
-        schema_version=1, engine_version=ENGINE_VERSION,
+        schema_version=1,
+        engine_version=ENGINE_VERSION if region.kind == "rectangle" else "remnant_boolean_v2+clipper2_2.0.1",
+        stock_outline_mm=region.outline_mm,
         width_mm=request.sheet.width_mm, height_mm=request.sheet.height_mm,
         stock_area_mm2=nominal.stock_area_mm2, occupied_area_mm2=nominal.occupied_area_mm2,
         remainder_area_mm2=nominal.remainder_area_mm2, area_tolerance_mm2=nominal.area_tolerance_mm2,
@@ -181,7 +196,7 @@ def create_proposal(job_id: UUID, run_id: UUID, data: ProposalInput):
             ON CONFLICT (run_id, algorithm, calculation_version) DO NOTHING
         """), {
             "id": uuid4(), "run": run_id, "parent": parent["id"], "revision": parent["revision"],
-            "fingerprint": run["fingerprint"], "algorithm": algorithm, "version": CALCULATION_VERSION,
+            "fingerprint": run["fingerprint"], "algorithm": algorithm, "version": calculation_version(algorithm),
             "nominal": payload,
         })
         return find_proposal(connection, run_id, algorithm)

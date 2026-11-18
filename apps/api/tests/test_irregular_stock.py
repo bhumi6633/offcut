@@ -142,3 +142,37 @@ def test_fingerprint_includes_stock_outline(migrated_database):
                     "outer": [[0, 0], [100, 0], [100, 100], [60, 100], [60, 40], [0, 40]]}}
         _, alternate = build_snapshot(draft, request, changed, "comparison")
         assert alternate != original
+
+
+def test_second_completion_preserves_three_generations_and_cannot_be_repeated(migrated_database):
+    from sqlalchemy.exc import DBAPIError
+
+    root, _, _, parent = l_shaped_stock()
+    job = second_job(parent)
+    competing = second_job(parent)
+    actual = create_run(job)
+    competitor = create_run(competing)
+    proposed = proposal(job, actual)
+    other = proposal(competing, competitor)
+    assert proposed["nominal"]["stock_outline_mm"] == parent["geometry"]["outer"]
+    assert proposed["nominal"]["stock_area_mm2"] == 6400
+    assert proposed["nominal"]["occupied_area_mm2"] == 4000
+    assert proposed["nominal"]["remainder_area_mm2"] == 2400
+    completion, payload = retain_component(proposed)
+    assert client.post(confirmation_url(proposed), json=payload).json() == completion
+    assert client.post(confirmation_url(other), json=confirm_payload()).json()["code"] == "parent_unavailable"
+    assert client.post(f"/api/jobs/{competing['id']}/runs", json={"revision": 1}).json()["code"] == "stock_consumed"
+
+    child = client.get(f"/api/stock/{completion['retained'][0]['stock_id']}").json()
+    assert child["parent_stock_id"] == parent["id"]
+    assert child["originating_algorithm"] == "contour_stock_v2"
+    assert child["parent_origin_mm"] == {"x": 0, "y": 40}
+    assert child["geometry"]["outer"] == [[0, 0], [0, 60], [40, 60], [40, 0]]
+    assert child["material_id"] == root["material_id"]
+    assert client.get(f"/api/stock/{parent['id']}").json()["status"] == "consumed"
+    lineage = client.get(f"/api/stock/{child['id']}/lineage").json()
+    assert [entry["id"] for entry in lineage["stocks"]] == [root["id"], parent["id"], child["id"]]
+    assert not lineage["truncated"]
+    with pytest.raises(DBAPIError), transaction() as connection:
+        connection.execute(text("UPDATE stock SET parent_stock_id=:child WHERE id=:parent"),
+                           {"child": child["id"], "parent": parent["id"]})
