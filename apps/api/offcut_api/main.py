@@ -1,51 +1,29 @@
-from typing import Annotated, Literal
+from typing import Literal
 
 import offcut_engine
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
-from .inspection import Inspection
+from .errors import ValidationError, ValidationIssue
+from .inspection import Inspection, PolygonVertices
+from .nesting import router as nesting_router
 from .parts import router as parts_router
-
-Coordinate = Annotated[
-    float,
-    Field(
-        strict=True,
-        allow_inf_nan=False,
-        ge=-offcut_engine.MAX_COORDINATE_MM,
-        le=offcut_engine.MAX_COORDINATE_MM,
-    ),
-]
 
 
 class PolygonRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-
-    vertices_mm: list[tuple[Coordinate, Coordinate]] = Field(
-        min_length=3,
-        max_length=offcut_engine.MAX_VERTICES,
-        description="Straight-edged outer ring, optionally closed by repeating the first pair.",
-    )
+    vertices_mm: PolygonVertices
 
 
 class Health(BaseModel):
     status: Literal["ready"] = "ready"
 
 
-class ValidationIssue(BaseModel):
-    location: list[str | int]
-    message: str
-
-
-class ValidationError(BaseModel):
-    code: Literal["invalid_request", "invalid_geometry"]
-    issues: list[ValidationIssue]
-
-
 app = FastAPI(title="Offcut API", version="0.1.0")
 app.include_router(parts_router)
+app.include_router(nesting_router)
 
 
 @app.exception_handler(RequestValidationError)
