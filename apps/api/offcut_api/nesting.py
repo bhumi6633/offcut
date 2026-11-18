@@ -133,7 +133,7 @@ class Placement(Instance):
 
 
 class Unplaced(Instance):
-    reason: Literal["exceeds_sheet_bounds", "not_placed_by_baseline"]
+    reason: Literal["exceeds_sheet_bounds", "not_placed_by_baseline", "not_placed_by_contour"]
 
 
 class Metrics(BaseModel):
@@ -158,10 +158,9 @@ class ValidationFailure(BaseModel):
     violations: list[Violation]
 
 
-class SolveResponse(BaseModel):
+class ResultData(BaseModel):
     sheet: Sheet
     status: Literal["complete", "partial", "empty"]
-    algorithm: Literal["shelf_baseline_v1"] = "shelf_baseline_v1"
     validation_status: Literal["validated"] = "validated"
     placements: list[Placement]
     unplaced: list[Unplaced]
@@ -170,44 +169,68 @@ class SolveResponse(BaseModel):
     validation_duration_ms: float
 
 
+class SolveResponse(ResultData):
+    algorithm: Literal["shelf_baseline_v1"] = "shelf_baseline_v1"
+
+
+Algorithm = Literal["shelf_baseline_v1", "contour_candidate_v1"]
+
+
+class ComparisonMetrics(Metrics):
+    occupied_height_mm: float
+
+
+class StrategyResponse(ResultData):
+    algorithm: Algorithm
+    metrics: ComparisonMetrics
+    candidate_evaluations: int
+    search_complete: bool
+    stop_reason: Literal["completed", "geometry_limit", "evaluation_budget", "construction_budget", "deadline"]
+
+
+class ComparisonChanges(BaseModel):
+    utilization_percentage_points: float
+    placed_area_mm2: float
+    placed_count: int
+
+
+class ComparisonResponse(BaseModel):
+    shelf: StrategyResponse
+    contour: StrategyResponse
+    recommended_algorithm: Algorithm
+    contour_minus_shelf: ComparisonChanges
+
+
 router = APIRouter(prefix="/api/nesting", tags=["nesting"], route_class=BoundedNestingRoute)
 
 
-@router.post(
-    "/solve",
-    response_model=SolveResponse,
-    responses={
-        400: {"model": ValidationError, "description": "Malformed request"},
-        413: {"model": ValidationError, "description": "Nesting request is too large"},
-        422: {"model": ValidationError, "description": "Invalid nesting input"},
-        500: {"model": ValidationFailure, "description": "Native layout failed independent validation"},
-    },
-)
-def solve(job: NestingRequest) -> SolveResponse | JSONResponse:
-    try:
-        native = offcut_engine.NestingRequest(
-            job.sheet.width_mm, job.sheet.height_mm, job.edge_margin_mm, job.part_spacing_mm,
-            [
-                offcut_engine.NestingPart(part.part_id, part.outline_mm, part.quantity, 90 in part.allowed_rotations)
-                for part in job.parts
-            ],
-        )
-        layout = offcut_engine.solve_shelves(native)
-        validation = offcut_engine.validate_layout(native, layout)
-    except ValueError as error:
-        return invalid_request(422, str(error), "parts")
+def native_request(job: NestingRequest) -> offcut_engine.NestingRequest:
+    return offcut_engine.NestingRequest(
+        job.sheet.width_mm, job.sheet.height_mm, job.edge_margin_mm, job.part_spacing_mm,
+        [
+            offcut_engine.NestingPart(part.part_id, part.outline_mm, part.quantity, 90 in part.allowed_rotations)
+            for part in job.parts
+        ],
+    )
 
-    if validation.violations:
-        failure = ValidationFailure(violations=[
-            Violation.model_validate(issue) for issue in validation.violations
-        ])
-        logger.error("Independent native layout validation failed: %s", failure.violations)
-        return JSONResponse(status_code=500, content=failure.model_dump())
 
+def validation_failure(*validations: offcut_engine.LayoutValidation) -> JSONResponse | None:
+    violations = [
+        Violation.model_validate(issue)
+        for validation in validations
+        for issue in validation.violations
+    ]
+    if violations:
+        logger.error("Independent native layout validation failed: %s", violations)
+        return JSONResponse(status_code=500, content=ValidationFailure(violations=violations).model_dump())
+    return None
+
+
+def result_data(sheet: Sheet, layout: offcut_engine.Layout, validation: offcut_engine.LayoutValidation) -> ResultData:
     metrics = Metrics.model_validate(validation.metrics)
     status = "empty" if metrics.placed_count == 0 else "partial" if metrics.unplaced_count else "complete"
-    return SolveResponse(
-        sheet=job.sheet,
+    return ResultData(
+        sheet=sheet,
         status=status,
         placements=[
             Placement(
@@ -224,4 +247,62 @@ def solve(job: NestingRequest) -> SolveResponse | JSONResponse:
         metrics=metrics,
         solve_duration_ms=layout.solve_duration_ms,
         validation_duration_ms=validation.validation_duration_ms,
+    )
+
+
+error_responses = {
+    400: {"model": ValidationError, "description": "Malformed request"},
+    413: {"model": ValidationError, "description": "Nesting request is too large"},
+    422: {"model": ValidationError, "description": "Invalid nesting input"},
+    500: {"model": ValidationFailure, "description": "Native layout failed independent validation"},
+}
+
+
+@router.post("/solve", response_model=SolveResponse, responses=error_responses)
+def solve(job: NestingRequest) -> SolveResponse | JSONResponse:
+    try:
+        native = native_request(job)
+        layout = offcut_engine.solve_shelves(native)
+        validation = offcut_engine.validate_layout(native, layout)
+    except ValueError as error:
+        return invalid_request(422, str(error), "parts")
+    failure = validation_failure(validation)
+    if failure is not None:
+        return failure
+    return SolveResponse(**result_data(job.sheet, layout, validation).model_dump())
+
+
+def strategy(sheet: Sheet, result: offcut_engine.StrategyResult, algorithm: Algorithm) -> StrategyResponse:
+    data = result_data(sheet, result.layout, result.validation)
+    return StrategyResponse(
+        **data.model_dump(exclude={"metrics"}),
+        algorithm=algorithm,
+        metrics=ComparisonMetrics.model_validate(result.validation.metrics),
+        candidate_evaluations=result.candidate_evaluations,
+        search_complete=result.search_complete,
+        stop_reason=result.stop_reason,
+    )
+
+
+@router.post("/compare", response_model=ComparisonResponse, responses=error_responses)
+def compare(job: NestingRequest) -> ComparisonResponse | JSONResponse:
+    try:
+        result = offcut_engine.compare_layouts(native_request(job))
+    except ValueError as error:
+        return invalid_request(422, str(error), "parts")
+    failure = validation_failure(result.shelf.validation, result.contour.validation)
+    if failure is not None:
+        return failure
+
+    shelf = strategy(job.sheet, result.shelf, "shelf_baseline_v1")
+    contour = strategy(job.sheet, result.contour, "contour_candidate_v1")
+    return ComparisonResponse(
+        shelf=shelf,
+        contour=contour,
+        recommended_algorithm=result.recommended_algorithm,
+        contour_minus_shelf=ComparisonChanges(
+            utilization_percentage_points=contour.metrics.utilization_percent - shelf.metrics.utilization_percent,
+            placed_area_mm2=contour.metrics.placed_area_mm2 - shelf.metrics.placed_area_mm2,
+            placed_count=contour.metrics.placed_count - shelf.metrics.placed_count,
+        ),
     )

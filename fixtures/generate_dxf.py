@@ -25,6 +25,8 @@ def main():
     OUTPUT.mkdir(exist_ok=True)
     ezdxf.options.write_fixed_meta_data_for_testing = True
     save("rectangle")
+    save("interlocking_a", [(0, 0), (100, 0), (100, 40), (40, 40), (40, 100), (0, 100)])
+    save("interlocking_b", [(0, 0), (60, 0), (60, 60), (0, 60)])
     save("translated", [(x - 17, y + 215) for x, y in RECTANGLE])
     save("concave", [(0, 0), (40, 0), (40, 10), (10, 10), (10, 30), (0, 30)])
     save("reversed", RECTANGLE[::-1])
