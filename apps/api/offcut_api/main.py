@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from .inspection import Inspection
+from .parts import router as parts_router
 
 Coordinate = Annotated[
     float,
@@ -44,6 +45,7 @@ class ValidationError(BaseModel):
 
 
 app = FastAPI(title="Offcut API", version="0.1.0")
+app.include_router(parts_router)
 
 
 @app.exception_handler(RequestValidationError)

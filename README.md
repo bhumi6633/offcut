@@ -1,6 +1,6 @@
 # Offcut
 
-Offcut is a sheet-metal nesting project. Milestone 1 covers inspection of a single sample polygon through a native geometry engine.
+Offcut is a sheet-metal nesting project. Offcut currently imports and inspects a single DXF part outline using its native geometry engine.
 
 ## Run locally
 
@@ -20,7 +20,23 @@ curl -fsS -H 'Content-Type: application/json' \
   http://127.0.0.1:8000/api/geometry/inspect
 ```
 
-Expect 6,000 mm², bounds from (0, 0) to (100, 60) mm, and 4 vertices. The local API serves OpenAPI docs at `http://127.0.0.1:8000/docs`. The approved frontend source is pending. The frontend can use a same-origin development proxy for `/api`.
+Expect 6,000 mm², bounds from (0, 0) to (100, 60) mm, and 4 vertices. The local API serves OpenAPI docs at `http://127.0.0.1:8000/docs`. The approved frontend source is pending. The API can be used directly with the examples below.
+
+## Import a DXF part
+
+With the API running, send one multipart `file` field. Try the 100 × 60 mm rectangle and the unitless fixture. The unitless fixture returns `missing_units` until you resend the same file with `units=mm` or `units=in`.
+
+```sh
+curl -fsS -F 'file=@fixtures/dxf/rectangle.dxf' http://127.0.0.1:8000/api/parts/import-dxf
+curl -sS -F 'file=@fixtures/dxf/unitless.dxf' http://127.0.0.1:8000/api/parts/import-dxf
+curl -fsS -F 'file=@fixtures/dxf/unitless.dxf' -F 'units=mm' http://127.0.0.1:8000/api/parts/import-dxf
+```
+
+Use an ASCII DXF with exactly one closed modelspace `LWPOLYLINE`, straight segments, standard XY extrusion, zero elevation and thickness, and zero bulges and widths. Additional modelspace entities, including annotations and additional outlines, cause the import to fail. Binary DXF and other geometry types are unsupported. Offcut accepts declared millimetres and inches and applies exactly 25.4 mm per inch. For a missing or unitless declaration, supply `units` explicitly. The selection cannot override declared units.
+
+The API returns the normalized outline in CAD coordinates (Y up), native area and bounds, width, height, vertex count, source origin and applied translation, unit metadata, and warnings. It accepts up to 5 MiB per file and 1,024 vertices including any repeated closing vertex. Import is temporary. Durable storage and production-grade parser isolation are future work. The workflow covers import and inspection only.
+
+See the [DXF API contract](docs/dxf-import.md) for all limits and error codes.
 
 ## Build and test
 
@@ -31,6 +47,7 @@ uv build --wheel packages/engine --out-dir dist
 cmake -S packages/engine -B build/engine -DOFFCUT_BUILD_PYTHON=OFF -DOFFCUT_BUILD_TESTS=ON
 cmake --build build/engine
 ctest --test-dir build/engine --output-on-failure
+uv --directory apps/api run --locked python ../../fixtures/generate_dxf.py
 uv --directory apps/api run --locked python -m pytest
 ```
 
