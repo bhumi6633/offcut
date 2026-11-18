@@ -4,7 +4,7 @@ project(offcut_engine LANGUAGES CXX)
 option(OFFCUT_BUILD_PYTHON "Build the Python extension" ON)
 option(OFFCUT_BUILD_TESTS "Build the native tests" OFF)
 
-add_library(offcut_geometry STATIC src/geometry.cpp src/nesting.cpp)
+add_library(offcut_geometry STATIC src/geometry.cpp src/nesting.cpp src/layout_validation.cpp)
 target_include_directories(offcut_geometry PUBLIC src)
 target_compile_features(offcut_geometry PUBLIC cxx_std_20)
 set_target_properties(offcut_geometry PROPERTIES POSITION_INDEPENDENT_CODE ON CXX_EXTENSIONS OFF)

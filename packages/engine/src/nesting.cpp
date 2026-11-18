@@ -17,6 +17,7 @@ std::vector<InspectedPart> inspect_request(const NestingRequest& request) {
         return std::isfinite(value) && value >= 0 && value <= max_coordinate_mm;
     };
     if (!dimension(request.sheet.width_mm) || !dimension(request.sheet.height_mm) ||
+        request.sheet.width_mm * request.sheet.height_mm == 0 ||
         !gap(request.edge_margin_mm) || !gap(request.part_spacing_mm) ||
         request.sheet.width_mm <= 2 * request.edge_margin_mm ||
         request.sheet.height_mm <= 2 * request.edge_margin_mm) {

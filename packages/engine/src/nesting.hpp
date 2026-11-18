@@ -58,6 +58,28 @@ struct Layout {
     double solve_duration_ms = 0;
 };
 
+struct LayoutViolation {
+    std::string code;
+    std::vector<std::string> instance_ids;
+};
+
+struct LayoutMetrics {
+    std::size_t requested_count = 0;
+    std::size_t placed_count = 0;
+    std::size_t unplaced_count = 0;
+    double placed_area_mm2 = 0;
+    double sheet_area_mm2 = 0;
+    double utilization_percent = 0;
+    double unoccupied_area_mm2 = 0;
+};
+
+struct LayoutValidation {
+    std::vector<LayoutViolation> violations;
+    LayoutMetrics metrics;
+    double validation_duration_ms = 0;
+};
+
+LayoutValidation validate_layout(const NestingRequest& request, const Layout& layout);
 Layout solve_shelves(const NestingRequest& request);
 
 }  // namespace offcut
