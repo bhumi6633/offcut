@@ -1,4 +1,5 @@
 #include "geometry.hpp"
+#include "contour_search.hpp"
 #include "nesting.hpp"
 
 #include <array>
@@ -90,6 +91,20 @@ PYBIND11_MODULE(offcut_engine, module) {
         .def_readonly("violations", &LayoutValidation::violations)
         .def_readonly("metrics", &LayoutValidation::metrics)
         .def_readonly("validation_duration_ms", &LayoutValidation::validation_duration_ms);
+
+    py::class_<StrategyResult>(module, "StrategyResult")
+        .def_readonly("layout", &StrategyResult::layout)
+        .def_readonly("validation", &StrategyResult::validation)
+        .def_readonly("candidate_evaluations", &StrategyResult::candidate_evaluations)
+        .def_readonly("search_complete", &StrategyResult::search_complete)
+        .def_readonly("stop_reason", &StrategyResult::stop_reason);
+    py::class_<LayoutComparison>(module, "LayoutComparison")
+        .def_readonly("shelf", &LayoutComparison::shelf)
+        .def_readonly("contour", &LayoutComparison::contour)
+        .def_readonly("recommended_algorithm", &LayoutComparison::recommended_algorithm);
+    module.def("compare_layouts", [](const NestingRequest& request) {
+        return compare_layouts(request);
+    }, py::arg("request"), py::call_guard<py::gil_scoped_release>());
 
     module.def("solve_shelves", &solve_shelves, py::arg("request"), py::call_guard<py::gil_scoped_release>());
     module.def("validate_layout", &validate_layout, py::arg("request"), py::arg("layout"),

@@ -110,7 +110,6 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
         metrics.occupied_height_mm = std::max(metrics.occupied_height_mm, bounds.max.y);
         checked.push_back({id, translate_contour(
             orientations.at({placement.part_id, placement.rotation_deg}), at)});
-        metrics.placed_area_mm2 += part->geometry.area_mm2;
     }
 
     for (std::size_t i = 0; i < checked.size(); ++i) {
@@ -127,7 +126,8 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
 
     for (const auto& unplaced : layout.unplaced) {
         check_reference(unplaced.part_id, unplaced.instance_id);
-        if (unplaced.reason != "exceeds_sheet_bounds" && unplaced.reason != "not_placed_by_baseline") {
+        if (unplaced.reason != "exceeds_sheet_bounds" && unplaced.reason != "not_placed_by_baseline" &&
+            unplaced.reason != "not_placed_by_contour") {
             record("invalid_unplaced_reason", {unplaced.instance_id});
         }
     }
@@ -139,6 +139,8 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
         metrics.placed_count + metrics.unplaced_count != expected.size()) {
         record("count_mismatch", std::move(missing));
     }
+    for (const auto& [part_id, count] : placed_by_part)
+        metrics.placed_area_mm2 += count * by_part_id.at(part_id)->geometry.area_mm2;
     metrics.utilization_percent = 100 * metrics.placed_area_mm2 / metrics.sheet_area_mm2;
     metrics.unoccupied_area_mm2 = metrics.sheet_area_mm2 - metrics.placed_area_mm2;
     result.validation_duration_ms = std::chrono::duration<double, std::milli>(
