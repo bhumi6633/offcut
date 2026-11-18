@@ -1,3 +1,5 @@
+import { createNesting } from "./nesting.js";
+
 const storageKey = "offcut-imported-parts";
 const byId = (id) => document.getElementById(id);
 const uploadButton = byId("dxf-upload");
@@ -15,6 +17,7 @@ const formatter = new Intl.NumberFormat("en", { maximumSignificantDigits: 9 });
 let state = restoreParts();
 let pendingFile = null;
 let activeRequest = null;
+const nesting = createNesting(() => state.parts, render);
 
 function restoreParts() {
   try {
@@ -48,6 +51,7 @@ function selectPart(index) {
   pendingFile = null;
   uploadButton.removeAttribute("aria-busy");
   unitsForm.hidden = true;
+  nesting.showPart();
   state.selected = index;
   const saved = saveParts();
   announce(saved ? "" : "Session storage is unavailable. The selection is temporary.", !saved);
@@ -64,7 +68,8 @@ function queueButton(label, index, selected) {
   button.addEventListener("click", () => {
     selectPart(index);
     // The queue is rebuilt when the selection changes.
-    queue.children[index ?? state.parts.length]?.focus();
+    const row = queue.children[index ?? state.parts.length];
+    (row?.querySelector("button") ?? row)?.focus();
   });
   return button;
 }
@@ -74,14 +79,20 @@ function render() {
   queue.hidden = state.parts.length === 0;
   queue.replaceChildren();
   state.parts.forEach((item, index) => {
-    queue.append(queueButton(item.filename + " · Imported DXF", index, index === state.selected));
+    const row = document.createElement("div");
+    row.className = "flex flex-col gap-space-xs";
+    row.append(queueButton(item.filename + " · Imported DXF", index,
+      index === state.selected && !nesting.active()), nesting.partControls(item, index));
+    queue.append(row);
   });
   if (state.parts.length) {
-    queue.append(queueButton("Show demo layout", null, !part));
+    queue.append(queueButton("Show demo layout", null, !part && !nesting.active()));
   }
-  preview.hidden = inspector.hidden = !part;
-  demos.forEach((element) => { element.hidden = Boolean(part); });
-  byId("dxf-queue-label").textContent = part ? "IMPORTED DXF" : "DEMO QUEUE (4 ENTRIES)";
+  const showReal = Boolean(part) || nesting.active();
+  preview.hidden = inspector.hidden = !part || nesting.active();
+  demos.forEach((element) => { element.hidden = showReal; });
+  byId("dxf-queue-label").textContent = showReal ? "IMPORTED DXF" : "DEMO QUEUE (4 ENTRIES)";
+  nesting.render();
   if (!part) return;
 
   byId("dxf-preview-filename").textContent = part.filename;
@@ -138,6 +149,7 @@ async function importFile(file, units) {
     }
 
     state.parts.push(payload);
+    nesting.changed();
     state.selected = state.parts.length - 1;
     pendingFile = null;
     const saved = saveParts();
@@ -185,6 +197,7 @@ window.addEventListener("pagehide", clearPendingImport);
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) {
     state = restoreParts();
+    nesting.restore();
     render();
   }
 });

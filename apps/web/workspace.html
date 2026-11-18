@@ -36,6 +36,26 @@
   <button type="submit" class="bg-surface-container-high rounded p-1 text-secondary">Retry import</button>
 </form>
 <div id="dxf-parts" class="flex flex-col gap-space-sm" aria-label="Imported parts" hidden></div>
+<form id="nesting-form" class="bg-surface-container-low p-space-md rounded shadow-sm flex flex-col gap-space-sm" hidden>
+  <h2 class="font-headline-md text-headline-md text-on-surface">Baseline nesting</h2>
+  <div class="grid grid-cols-2 gap-space-xs">
+    <label class="text-on-surface-variant">Sheet width (mm)
+      <input name="width" type="number" min="0" max="1000000" step="any" required class="w-full rounded bg-surface-container p-1"/>
+    </label>
+    <label class="text-on-surface-variant">Sheet height (mm)
+      <input name="height" type="number" min="0" max="1000000" step="any" required class="w-full rounded bg-surface-container p-1"/>
+    </label>
+    <label class="text-on-surface-variant">Edge margin (mm)
+      <input name="margin" type="number" min="0" max="1000000" step="any" required class="w-full rounded bg-surface-container p-1"/>
+    </label>
+    <label class="text-on-surface-variant">Part spacing (mm)
+      <input name="spacing" type="number" min="0" max="1000000" step="any" required class="w-full rounded bg-surface-container p-1"/>
+    </label>
+  </div>
+  <button id="nesting-generate" type="submit" class="w-full py-space-sm rounded bg-primary-container text-on-primary font-headline-md">Generate baseline layout</button>
+  <button id="nesting-show" type="button" class="rounded bg-surface-container-high p-1 text-secondary" hidden>Show baseline layout</button>
+  <p id="nesting-status" role="status" class="font-mono-coordinate text-mono-coordinate text-on-surface-variant"></p>
+</form>
 <!-- Active Parts List -->
 <div data-dxf-demo class="flex flex-col gap-space-sm">
 <!-- Part Item 1: Selected & Fully Placed -->
@@ -216,6 +236,18 @@
 </div>
 </div>
 <!-- CENTER COLUMN: Interactive Cutting Bed & Nesting Canvas --><div class="col-span-12 lg:col-span-6 flex flex-col gap-space-md" data-page-panels="layout">
+<section id="nesting-preview" class="bg-surface-container-lowest rounded shadow-inner p-space-md flex flex-col gap-space-sm" hidden>
+  <div class="flex flex-wrap justify-between items-center gap-space-sm bg-surface-container-low rounded p-space-sm">
+    <div>
+      <h2 id="nesting-heading" class="font-headline-md text-headline-md text-on-surface">Baseline · Validated</h2>
+      <p id="nesting-summary" class="text-on-surface-variant"></p>
+    </div>
+    <a class="text-secondary" href="part-details.html">Inspect placement</a>
+  </div>
+  <svg id="nesting-outline" role="group" aria-label="Baseline sheet, CAD Y up" class="offcut-dxf-outline w-full" preserveAspectRatio="xMidYMid meet"></svg>
+  <ul id="nesting-unplaced" class="text-on-surface-variant text-body-sm"></ul>
+  <p class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Sheet coordinates · mm · Y up</p>
+</section>
 <section id="dxf-preview" class="bg-surface-container-lowest rounded shadow-inner p-space-md flex flex-col gap-space-sm" hidden>
   <div class="flex flex-wrap justify-between items-center gap-space-sm bg-surface-container-low rounded p-space-sm">
     <div class="min-w-0">
@@ -412,9 +444,9 @@
 <!-- Canvas Floating Bottom Action Deck -->
 <div class="absolute bottom-space-md left-space-md right-space-md flex items-center justify-between pointer-events-none">
 <div class="flex items-center gap-space-xs bg-surface-container-low/95 backdrop-blur-md px-space-md py-space-sm rounded shadow-lg pointer-events-auto">
-<button class="px-space-md py-1 bg-primary-container text-on-primary font-headline-md text-body-bold rounded hover:opacity-90 transition-opacity flex items-center gap-1">
+<button id="nesting-demo-generate" type="button" class="px-space-md py-1 bg-primary-container text-on-primary font-headline-md text-body-bold rounded hover:opacity-90 transition-opacity flex items-center gap-1">
 <span class="material-symbols-outlined text-[15px]">auto_fix_high</span>
-<span>Auto-Pack Selection</span>
+<span>Generate baseline layout</span>
 </button>
 <button class="px-space-sm py-1 bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-bold text-body-sm rounded transition-colors flex items-center gap-1">
 <span class="material-symbols-outlined text-[15px]">grid_goldenratio</span>
@@ -452,6 +484,23 @@
 </div>
 </div>
 <!-- RIGHT COLUMN: Inspector & Yield Analysis --><div class="col-span-12 lg:col-span-3 flex flex-col gap-space-md" data-page-panels="inspector" data-page-hidden>
+<section id="nesting-inspector" class="bg-surface-container-low p-space-md rounded shadow-sm flex flex-col gap-space-md" hidden>
+  <div class="flex items-center gap-space-xs">
+    <span class="material-symbols-outlined text-secondary text-[18px]" aria-hidden="true">straighten</span>
+    <h2 class="font-headline-md text-headline-md uppercase tracking-wider text-on-surface">Placement Inspector</h2>
+  </div>
+  <p id="nesting-inspector-summary" class="text-on-surface-variant"></p>
+  <label id="nesting-instance-field" class="text-on-surface-variant">Placed instance
+    <select id="nesting-instance" class="rounded bg-surface-container p-1"></select>
+  </label>
+  <dl id="nesting-placement-details" class="grid grid-cols-2 gap-space-xs">
+    <div class="bg-surface-container p-space-xs rounded"><dt class="text-outline">Part</dt><dd id="nesting-part-name" class="break-all text-secondary-fixed"></dd></div>
+    <div class="bg-surface-container p-space-xs rounded"><dt class="text-outline">Rotation</dt><dd id="nesting-rotation" class="font-mono-metric text-secondary-fixed"></dd></div>
+    <div class="bg-surface-container p-space-xs rounded"><dt class="text-outline">Position X</dt><dd id="nesting-position-x" class="font-mono-metric text-secondary-fixed"></dd></div>
+    <div class="bg-surface-container p-space-xs rounded"><dt class="text-outline">Position Y</dt><dd id="nesting-position-y" class="font-mono-metric text-secondary-fixed"></dd></div>
+  </dl>
+  <a class="text-secondary" href="workspace.html">Back to workspace</a>
+</section>
 <section id="dxf-inspector" class="bg-surface-container-low p-space-md rounded shadow-sm flex flex-col gap-space-md" hidden>
   <div class="flex items-center gap-space-xs">
     <span class="material-symbols-outlined text-secondary text-[18px]" aria-hidden="true">straighten</span>

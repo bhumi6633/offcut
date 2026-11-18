@@ -1,6 +1,6 @@
 # Offcut
 
-Offcut is a sheet-metal nesting project. Offcut currently imports and inspects a single DXF part outline using its native geometry engine.
+Offcut is a sheet-metal nesting project. Offcut imports DXF part outlines and generates deterministic, independently validated baseline layouts on one rectangular sheet.
 
 ## Run locally
 
@@ -9,6 +9,12 @@ Install Python 3.12, uv, CMake 3.20 or newer, and a C++20 compiler. From the rep
 ```sh
 uv --directory apps/api sync --locked
 uv --directory apps/api run --locked python -m uvicorn offcut_api.web:app --host 127.0.0.1 --port 8000
+```
+
+If upgrading from a previously installed engine, refresh and rebuild it with:
+
+```sh
+uv --directory apps/api sync --locked --reinstall-package offcut-engine --refresh-package offcut-engine
 ```
 
 In another terminal, submit the 100 × 60 mm sample:
@@ -36,9 +42,20 @@ curl -fsS -F 'file=@fixtures/dxf/unitless.dxf' -F 'units=mm' http://127.0.0.1:80
 
 Use an ASCII DXF with exactly one closed modelspace `LWPOLYLINE`, straight segments, standard XY extrusion, zero elevation and thickness, and zero bulges and widths. Additional modelspace entities, including annotations and additional outlines, cause the import to fail. Binary DXF and other geometry types are unsupported. Offcut accepts declared millimetres and inches and applies exactly 25.4 mm per inch. For a missing or unitless declaration, supply `units` explicitly. The selection cannot override declared units.
 
-The API returns the normalized outline in CAD coordinates (Y up), native area and bounds, width, height, vertex count, source origin and applied translation, unit metadata, and warnings. It accepts up to 5 MiB per file and 1,024 vertices including any repeated closing vertex. Import is temporary. Durable storage and production-grade parser isolation are future work. The workflow covers import and inspection only.
+The API returns the normalized outline in CAD coordinates (Y up), native area and bounds, width, height, vertex count, source origin and applied translation, unit metadata, and warnings. It accepts up to 5 MiB per file and 1,024 vertices including any repeated closing vertex. Import is temporary. Durable storage and production-grade parser isolation are future work. The importer handles one outline per file.
 
 See the [DXF API contract](docs/dxf-import.md) for all limits and error codes.
+
+## Try a baseline layout
+
+1. Import `fixtures/dxf/rectangle.dxf` in the nesting workspace and change its quantity to 4.
+2. Enter a sheet width of 210 mm, height of 130 mm, edge margin of 5 mm and part spacing of 0 mm. Leave 90° rotation unchecked.
+3. Select **Generate baseline layout**. Expect four placed instances, 24,000 mm² of placed polygon area and about 87.91% utilization.
+4. Select a polygon and open **Inspect placement** to see its ID, position and rotation. Changing a quantity, outline or sheet setting marks the displayed layout as a previous result until you generate again.
+
+The baseline uses bounding-box shelves, including for concave outlines. It does not generate cutting paths or calculate scrap or reusable remnants. A partial or empty result means this baseline placed fewer instances than requested. Settings, selection and the last layout are temporary session storage for the current browser tab.
+
+See the [nesting algorithm, validator, limits and API contract](docs/nesting.md).
 
 ## Build and test
 

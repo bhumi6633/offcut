@@ -30,3 +30,8 @@
 .offcut-dxf-outline{display:block;height:clamp(220px,55vh,540px)}
 #dxf-inspector{grid-column:1/-1}
 [data-dxf-demo-footer][hidden]{display:flex!important;visibility:hidden}
+#nesting-form[hidden],#nesting-show[hidden],#nesting-preview[hidden],#nesting-inspector[hidden],#nesting-instance-field[hidden],#nesting-placement-details[hidden]{display:none!important}
+#nesting-inspector{grid-column:1/-1}
+#nesting-outline .nesting-sheet{fill:#181c1f;stroke:#778087}
+#nesting-outline .nesting-instance{fill:#273d43;stroke:#00d2ff;cursor:pointer}
+#nesting-outline .nesting-instance[aria-pressed="true"],#nesting-outline .nesting-instance:focus-visible{fill:#3e565d;stroke:#b1ecf8}
