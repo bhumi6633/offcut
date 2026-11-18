@@ -141,7 +141,7 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
     const controller = new AbortController();
     stockRequest = controller;
     const filters = new URLSearchParams({
-      grade: material.grade, thickness_mm: material.thickness_mm, status: "available", limit: 100,
+      grade: material.grade, thickness_mm: material.thickness_mm, status: "available", geometry_kind: "rectangle", limit: 100,
     });
     try {
       const rows = await apiJSON("/api/stock?" + filters, { signal: controller.signal });

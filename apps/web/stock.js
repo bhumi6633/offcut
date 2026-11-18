@@ -1,4 +1,5 @@
 import { apiJSON } from "./planning-api.js";
+import { areaLabel, drawRemainder, sourceRunLink } from "./remnant-preview.js";
 
 const byId = (id) => document.getElementById(id);
 const size = 20;
@@ -19,15 +20,47 @@ if (filters) {
     heading.className = "font-headline-md text-on-surface";
     heading.textContent = stock.code;
     const dimensions = document.createElement("p");
-    dimensions.textContent = stock.width_mm + " × " + stock.height_mm + " mm · " +
+    dimensions.textContent = (stock.geometry_kind === "polygon" ? "Bounds " : "") + stock.width_mm + " × " + stock.height_mm + " mm · " +
       stock.grade + " · " + stock.thickness_mm + " mm";
     const location = document.createElement("p");
     location.textContent = (stock.location || "No location") + " · " + stock.status;
-    const edit = document.createElement("a");
-    edit.className = "text-secondary";
-    edit.href = "stock-register.html?id=" + encodeURIComponent(stock.id);
-    edit.textContent = "Edit sheet";
-    article.append(heading, dimensions, location, edit);
+    article.append(heading, dimensions, location);
+    if (stock.geometry_kind === "polygon") {
+      const description = document.createElement("p");
+      description.textContent = "Confirmed polygon remnant · " + areaLabel(stock.net_area_mm2) +
+        " usable outline · nesting requires rectangular stock";
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "w-full h-28");
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", "Confirmed retained outline");
+      drawRemainder(svg, {
+        width_mm: stock.width_mm, height_mm: stock.height_mm, components: [], placed_outlines_mm: [],
+      }, [stock.geometry.outer]);
+      const disabled = document.createElement("button");
+      disabled.type = "button";
+      disabled.disabled = true;
+      disabled.className = "planning-action self-start";
+      disabled.textContent = "Load to nest bed";
+      const source = document.createElement("a");
+      source.className = "text-secondary";
+      source.href = sourceRunLink(stock.originating_job_id, stock.originating_run_id, stock.originating_algorithm);
+      source.textContent = "Open source saved run";
+      article.append(svg, description, disabled, source);
+    } else if (stock.status !== "consumed") {
+      const edit = document.createElement("a");
+      edit.className = "text-secondary";
+      edit.href = "stock-register.html?id=" + encodeURIComponent(stock.id);
+      edit.textContent = "Edit sheet";
+      article.append(edit);
+    }
+    const completionId = stock.completion_id || stock.consumed_completion_id;
+    if (completionId) {
+      const lineage = document.createElement("a");
+      lineage.className = "text-secondary";
+      lineage.href = "stock-register.html?completion=" + completionId;
+      lineage.textContent = "View physical confirmation";
+      article.append(lineage);
+    }
     if (stock.status === "available") {
       const archive = document.createElement("button");
       archive.className = "planning-action self-start";

@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt, StringConstraints,
 
 from .database import PersistenceError, transaction
 from .inspection import Bounds, PolygonVertices
+from .jobs import canonical_outline
 from .nesting import Gap
 from .remnants import Nominal, bounds, points, read_proposal, router
 
@@ -102,7 +103,7 @@ def validate_pieces(nominal: Nominal, pieces: list[PieceInput]) -> Review:
         raise PersistenceError(422, "unsupported_retained_geometry", str(error)) from error
     checked = [
         RetainedPiece(code=source.code, location=source.location, submitted=source,
-                      outline_mm=points(result.outline), placed_outline_mm=points(result.placed),
+                      outline_mm=canonical_outline(points(result.outline)), placed_outline_mm=points(result.placed),
                       area_mm2=result.area_mm2, bounds_mm=bounds(result.bounds_mm))
         for source, result in zip(ordered, results, strict=True)
     ]
