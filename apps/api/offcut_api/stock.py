@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
@@ -25,6 +25,12 @@ class MaterialInput(BaseModel):
 
     grade: Grade
     thickness_mm: Thickness
+
+    @model_validator(mode="after")
+    def reject_null_characters(self):
+        if any(isinstance(value, str) and "\x00" in value for value in self.__dict__.values()):
+            raise ValueError("Text fields cannot contain a null character.")
+        return self
 
 
 class StockInput(MaterialInput):

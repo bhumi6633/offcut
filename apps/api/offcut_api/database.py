@@ -6,7 +6,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import InterfaceError, OperationalError, ProgrammingError
+from sqlalchemy.exc import ArgumentError, InterfaceError, OperationalError, ProgrammingError
 
 
 class PersistenceError(Exception):
@@ -34,8 +34,11 @@ def engine_for(url: str):
 
 def database_engine():
     url = environ.get("OFFCUT_DATABASE_URL")
-    if not url or make_url(url).drivername != "postgresql+psycopg":
-        raise unavailable()
+    try:
+        if not url or make_url(url).drivername != "postgresql+psycopg":
+            raise unavailable()
+    except ArgumentError as error:
+        raise unavailable() from error
     return engine_for(url)
 
 
