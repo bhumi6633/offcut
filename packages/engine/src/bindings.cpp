@@ -84,7 +84,8 @@ PYBIND11_MODULE(offcut_engine, module) {
         .def_readonly("placed_area_mm2", &LayoutMetrics::placed_area_mm2)
         .def_readonly("sheet_area_mm2", &LayoutMetrics::sheet_area_mm2)
         .def_readonly("utilization_percent", &LayoutMetrics::utilization_percent)
-        .def_readonly("unoccupied_area_mm2", &LayoutMetrics::unoccupied_area_mm2);
+        .def_readonly("unoccupied_area_mm2", &LayoutMetrics::unoccupied_area_mm2)
+        .def_readonly("occupied_height_mm", &LayoutMetrics::occupied_height_mm);
     py::class_<LayoutValidation>(module, "LayoutValidation")
         .def_readonly("violations", &LayoutValidation::violations)
         .def_readonly("metrics", &LayoutValidation::metrics)

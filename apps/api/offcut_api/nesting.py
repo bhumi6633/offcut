@@ -193,10 +193,10 @@ def solve(job: NestingRequest) -> SolveResponse | JSONResponse:
             ],
         )
         layout = offcut_engine.solve_shelves(native)
+        validation = offcut_engine.validate_layout(native, layout)
     except ValueError as error:
         return invalid_request(422, str(error), "parts")
 
-    validation = offcut_engine.validate_layout(native, layout)
     if validation.violations:
         failure = ValidationFailure(violations=[
             Violation.model_validate(issue) for issue in validation.violations

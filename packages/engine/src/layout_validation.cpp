@@ -1,4 +1,5 @@
 #include "nesting_internal.hpp"
+#include "contour_geometry.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -19,17 +20,6 @@ bool same_point(Point expected, Point actual) {
            std::abs(expected.y - actual.y) <= layout_tolerance_mm;
 }
 
-Bounds bounds_of(std::span<const Point> points) {
-    Bounds bounds{points.front(), points.front()};
-    for (const auto point : points) {
-        bounds.min.x = std::min(bounds.min.x, point.x);
-        bounds.min.y = std::min(bounds.min.y, point.y);
-        bounds.max.x = std::max(bounds.max.x, point.x);
-        bounds.max.y = std::max(bounds.max.y, point.y);
-    }
-    return bounds;
-}
-
 }  // namespace
 
 LayoutValidation validate_layout(const NestingRequest& request, const Layout& layout) {
@@ -37,7 +27,18 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
     const auto parts = inspect_request(request);
     std::map<std::string, const InspectedPart*> expected;
     std::map<std::string, const InspectedPart*> by_part_id;
+    std::map<std::pair<std::string, int>, Contour> orientations;
     for (const auto& part : parts) {
+        try {
+            orientations.emplace(std::pair(part.source.part_id, 0),
+                make_contour(transform_outline(part, 0, {0, 0})));
+            if (part.source.allow_rotation) {
+                orientations.emplace(std::pair(part.source.part_id, 90),
+                    make_contour(transform_outline(part, 90, {0, 0})));
+            }
+        } catch (const std::invalid_argument& error) {
+            throw std::invalid_argument("Part " + part.source.part_id + ": " + error.what());
+        }
         by_part_id.emplace(part.source.part_id, &part);
         for (std::size_t i = 1; i <= part.source.quantity; ++i) {
             expected.emplace(instance_id(part.source, i), &part);
@@ -71,7 +72,7 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
 
     struct CheckedBounds {
         const std::string& id;
-        Bounds bounds;
+        Contour contour;
     };
     std::vector<CheckedBounds> checked;
     std::map<std::string, std::size_t> placed_by_part;
@@ -102,10 +103,13 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
         const auto sheet_y_gap = std::min(bounds.min.y, request.sheet.height_mm - bounds.max.y);
         if (std::min(sheet_x_gap, sheet_y_gap) < -layout_tolerance_mm) {
             record("out_of_bounds", {id});
+            continue;
         } else if (std::min(sheet_x_gap, sheet_y_gap) < request.edge_margin_mm - layout_tolerance_mm) {
             record("edge_margin_violation", {id});
         }
-        checked.push_back({id, bounds});
+        metrics.occupied_height_mm = std::max(metrics.occupied_height_mm, bounds.max.y);
+        checked.push_back({id, translate_contour(
+            orientations.at({placement.part_id, placement.rotation_deg}), at)});
         metrics.placed_area_mm2 += part->geometry.area_mm2;
     }
 
@@ -113,14 +117,10 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
         const auto& [first_id, a] = checked[i];
         for (std::size_t j = i + 1; j < checked.size(); ++j) {
             const auto& [second_id, b] = checked[j];
-            const auto separation = std::max({
-                b.min.x - a.max.x, a.min.x - b.max.x,
-                b.min.y - a.max.y, a.min.y - b.max.y,
-            });
-            if (separation < -layout_tolerance_mm) {
-                record("overlap", {first_id, second_id});
-            } else if (separation < request.part_spacing_mm - layout_tolerance_mm) {
-                record("part_spacing_violation", {first_id, second_id});
+            switch (clearance(a, b, request.part_spacing_mm)) {
+                case Clearance::overlap: record("overlap", {first_id, second_id}); break;
+                case Clearance::spacing: record("part_spacing_violation", {first_id, second_id}); break;
+                case Clearance::sufficient: break;
             }
         }
     }

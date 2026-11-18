@@ -71,6 +71,7 @@ struct LayoutMetrics {
     double sheet_area_mm2 = 0;
     double utilization_percent = 0;
     double unoccupied_area_mm2 = 0;
+    double occupied_height_mm = 0;
 };
 
 struct LayoutValidation {
