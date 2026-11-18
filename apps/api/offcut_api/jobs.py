@@ -74,6 +74,7 @@ class Job(JobDraft):
     material_id: UUID
     revision: int
     selected_stock_revision: int | None
+    current_run_id: UUID | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -123,9 +124,16 @@ def read_job(connection, job_id: UUID, *, lock=False) -> Job:
         SELECT part_id, filename, quantity, allow_rotation, outline_mm, import_metadata
         FROM job_parts WHERE job_id=:id ORDER BY part_id COLLATE "C"
     """), {"id": job_id}).mappings().all()
-    # A single query per row set, no geometry recalculation on reads.
+    current_run_id = row["current_run_id"]
+    if current_run_id is not None and row["stock_id"] is not None:
+        current_run_id = connection.execute(text("""
+            SELECT saved_runs.id FROM saved_runs JOIN stock ON stock.id=saved_runs.stock_id
+            WHERE saved_runs.id=:id AND saved_runs.stock_revision=stock.revision
+              AND stock.status='available'
+        """), {"id": current_run_id}).scalar_one_or_none()
     return Job.model_validate({
         **{key: value for key, value in row.items() if key in Job.model_fields},
+        "current_run_id": current_run_id,
         "sheet": {"width_mm": row["width_mm"], "height_mm": row["height_mm"]},
         "parts": [
             {**{key: value for key, value in part.items() if key != "allow_rotation"},
@@ -178,7 +186,7 @@ def write_job(data: JobDraft, job_id=None, revision=None):
                 UPDATE jobs SET name=:name, material_id=:material, stock_id=:stock,
                     selected_stock_revision=:stock_revision, width_mm=:width, height_mm=:height,
                     edge_margin_mm=:margin, part_spacing_mm=:spacing,
-                    revision=revision+1, updated_at=now()
+                    revision=revision+1, current_run_id=NULL, updated_at=now()
                 WHERE id=:id
             """
         connection.execute(text(statement), {"id": job_id, **params})

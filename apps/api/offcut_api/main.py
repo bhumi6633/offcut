@@ -5,9 +5,11 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
+from sqlalchemy import text
 
-from .database import PersistenceError, persistence_error
+from .database import PersistenceError, persistence_error, transaction, unavailable
 from .jobs import router as jobs_router
+from .runs import router as runs_router
 from .stock import router as stock_router
 from .errors import ValidationError, ValidationIssue
 from .inspection import Inspection, PolygonVertices
@@ -29,6 +31,7 @@ app.include_router(parts_router)
 app.include_router(nesting_router)
 app.include_router(stock_router)
 app.include_router(jobs_router)
+app.include_router(runs_router)
 app.add_exception_handler(PersistenceError, persistence_error)
 
 
@@ -46,6 +49,15 @@ async def invalid_request(_request: Request, error: RequestValidationError) -> J
 
 @app.get("/health")
 def health() -> Health:
+    return Health()
+
+
+@app.get("/ready")
+def ready() -> Health:
+    with transaction() as connection:
+        revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
+        if revision != "0003_runs":
+            raise unavailable()
     return Health()
 
 

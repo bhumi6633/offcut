@@ -50,7 +50,11 @@ def test_stock_validation_and_unavailable_database(migrated_database, monkeypatc
     for change in ({"thickness_mm": "1.2501"}, {"thickness_mm": "0"}, {"width_mm": 0}):
         assert client.post("/api/stock", json=stock_data(**change)).status_code == 422
     assert client.get("/api/stock/" + str(uuid4())).status_code == 404
+    assert client.get("/ready").status_code == 200
     monkeypatch.delenv("OFFCUT_DATABASE_URL")
     assert client.get("/api/stock").status_code == 503
     assert client.get("/api/stock").json()["code"] == "database_unavailable"
     assert client.get("/health").status_code == 200
+    assert client.get("/ready").json()["code"] == "database_unavailable"
+    monkeypatch.setenv("OFFCUT_DATABASE_URL", "postgresql+psycopg://offcut@127.0.0.1:1/offcut_test_unreachable")
+    assert client.get("/api/stock").status_code == 503
