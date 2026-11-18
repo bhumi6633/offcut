@@ -108,6 +108,7 @@ bool fits(double extent, double available) {
 }  // namespace
 
 Layout solve_shelves(const NestingRequest& request) {
+    if (!request.stock_outline_mm.empty()) throw std::invalid_argument("Shelf baseline requires rectangular stock.");
     const auto start = std::chrono::steady_clock::now();
     const auto parts = inspect_request(request);
     struct Instance {

@@ -25,6 +25,7 @@ bool same_point(Point expected, Point actual) {
 LayoutValidation validate_layout(const NestingRequest& request, const Layout& layout) {
     const auto start = std::chrono::steady_clock::now();
     const auto parts = inspect_request(request);
+    const auto boundary = stock_boundary(request);
     std::map<std::string, const InspectedPart*> expected;
     std::map<std::string, const InspectedPart*> by_part_id;
     std::map<std::pair<std::string, int>, Contour> orientations;
@@ -53,7 +54,7 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
     metrics.requested_count = expected.size();
     metrics.placed_count = layout.placements.size();
     metrics.unplaced_count = layout.unplaced.size();
-    metrics.sheet_area_mm2 = request.sheet.width_mm * request.sheet.height_mm;
+    metrics.sheet_area_mm2 = boundary ? boundary->area_mm2 : request.sheet.width_mm * request.sheet.height_mm;
 
     std::set<std::string> accounted;
     const auto check_reference = [&](const std::string& part_id, const std::string& id) {
@@ -104,12 +105,19 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
         if (std::min(sheet_x_gap, sheet_y_gap) < -layout_tolerance_mm) {
             record("out_of_bounds", {id});
             continue;
-        } else if (std::min(sheet_x_gap, sheet_y_gap) < request.edge_margin_mm - layout_tolerance_mm) {
+        } else if (!boundary && std::min(sheet_x_gap, sheet_y_gap) < request.edge_margin_mm - layout_tolerance_mm) {
             record("edge_margin_violation", {id});
         }
         metrics.occupied_height_mm = std::max(metrics.occupied_height_mm, bounds.max.y);
-        checked.push_back({id, translate_contour(
-            orientations.at({placement.part_id, placement.rotation_deg}), at)});
+        auto contour = translate_contour(orientations.at({placement.part_id, placement.rotation_deg}), at);
+        if (boundary) {
+            switch (stock_fit(*boundary, contour, request.edge_margin_mm)) {
+                case StockFit::outside: record("outside_stock_region", {id}); break;
+                case StockFit::margin: record("edge_margin_violation", {id}); break;
+                case StockFit::inside: break;
+            }
+        }
+        checked.push_back({id, std::move(contour)});
     }
 
     for (std::size_t i = 0; i < checked.size(); ++i) {
@@ -127,7 +135,7 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
     for (const auto& unplaced : layout.unplaced) {
         check_reference(unplaced.part_id, unplaced.instance_id);
         if (unplaced.reason != "exceeds_sheet_bounds" && unplaced.reason != "not_placed_by_baseline" &&
-            unplaced.reason != "not_placed_by_contour") {
+            unplaced.reason != "not_placed_by_contour" && unplaced.reason != "not_placed_by_search") {
             record("invalid_unplaced_reason", {unplaced.instance_id});
         }
     }

@@ -36,6 +36,33 @@ double segment_distance(Point a, Point b, Point c, Point d) {
     });
 }
 
+bool boundary_closer_than(const Contour& a, const Contour& b, double required) {
+    for (std::size_t i = 0; i < a.points.size(); ++i) {
+        for (std::size_t j = 0; j < b.points.size(); ++j) {
+            if (segment_distance(a.points[i], a.points[(i + 1) % a.points.size()],
+                                 b.points[j], b.points[(j + 1) % b.points.size()]) < required) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+double intersection_area_mm2(const Clipper2Lib::Paths64& paths) {
+    long double total = 0;
+    for (const auto& path : paths) {
+        if (path.size() < 3) continue;
+        const auto origin = path.front();
+        for (std::size_t i = 1; i + 1 < path.size(); ++i) {
+            const auto a = path[i];
+            const auto b = path[i + 1];
+            total += static_cast<long double>(a.x - origin.x) * (b.y - origin.y) -
+                     static_cast<long double>(a.y - origin.y) * (b.x - origin.x);
+        }
+    }
+    return std::abs(total) / (2 * contour_scale * contour_scale);
+}
+
 }  // namespace
 
 Bounds bounds_of(std::span<const Point> points) {
@@ -92,6 +119,34 @@ Contour translate_contour(const Contour& local, Point at) {
     return result;
 }
 
+std::optional<StockBoundary> stock_boundary(const NestingRequest& request) {
+    if (request.stock_outline_mm.empty()) return std::nullopt;
+    const auto inspected = inspect_polygon(request.stock_outline_mm);
+    const auto& bounds = inspected.bounds_mm;
+    if (bounds.min != Point{0, 0} ||
+        std::abs(bounds.max.x - request.sheet.width_mm) > layout_tolerance_mm ||
+        std::abs(bounds.max.y - request.sheet.height_mm) > layout_tolerance_mm) {
+        throw std::invalid_argument("Stock outline must use its exact local bounds with minimum (0,0).");
+    }
+    const auto& outline = request.stock_outline_mm;
+    return StockBoundary{make_contour({outline.begin(), outline.begin() + inspected.vertex_count}),
+                         inspected.area_mm2};
+}
+
+StockFit stock_fit(const StockBoundary& stock, const Contour& part, double margin_mm) {
+    Clipper2Lib::Clipper64 clipper;
+    clipper.AddSubject({part.path});
+    clipper.AddClip({stock.contour.path});
+    Clipper2Lib::Paths64 outside;
+    if (!clipper.Execute(Clipper2Lib::ClipType::Difference, Clipper2Lib::FillRule::NonZero, outside)) {
+        throw std::runtime_error("Clipper2 stock containment failed.");
+    }
+    if (intersection_area_mm2(outside) > contour_area_tolerance_mm2) return StockFit::outside;
+    if (margin_mm > layout_tolerance_mm &&
+        boundary_closer_than(stock.contour, part, margin_mm - layout_tolerance_mm)) return StockFit::margin;
+    return StockFit::inside;
+}
+
 Clearance clearance(const Contour& a, const Contour& b, double spacing_mm) {
     const double gap_x = std::max(b.bounds.min.x - a.bounds.max.x, a.bounds.min.x - b.bounds.max.x);
     const double gap_y = std::max(b.bounds.min.y - a.bounds.max.y, a.bounds.min.y - b.bounds.max.y);
@@ -112,15 +167,7 @@ Clearance clearance(const Contour& a, const Contour& b, double spacing_mm) {
     if (std::hypot(std::max(0.0, gap_x), std::max(0.0, gap_y)) >= required) {
         return Clearance::sufficient;
     }
-    for (std::size_t i = 0; i < a.points.size(); ++i) {
-        for (std::size_t j = 0; j < b.points.size(); ++j) {
-            if (segment_distance(a.points[i], a.points[(i + 1) % a.points.size()],
-                                 b.points[j], b.points[(j + 1) % b.points.size()]) < required) {
-                return Clearance::spacing;
-            }
-        }
-    }
-    return Clearance::sufficient;
+    return boundary_closer_than(a, b, required) ? Clearance::spacing : Clearance::sufficient;
 }
 
 }  // namespace offcut

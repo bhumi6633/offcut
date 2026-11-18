@@ -1,0 +1,47 @@
+#include "nesting.hpp"
+
+#include <algorithm>
+#include <stdexcept>
+#include <catch2/catch_test_macros.hpp>
+
+using namespace offcut;
+
+static std::vector<Point> rect(double w, double h, double x = 0, double y = 0) {
+    return {{x, y}, {x+w, y}, {x+w, y+h}, {x, y+h}};
+}
+
+static NestingRequest l_stock(double w, double h, double margin = 0) {
+    return {{100,100}, margin, 0, {{"part", rect(w,h), 1, false}},
+            {{0,0},{100,0},{100,40},{40,40},{40,100},{0,100}}};
+}
+
+static Layout placed(double w, double h, double x, double y) {
+    return {{{"part", "part:1", 0, x, y, rect(w,h,x,y)}}, {}};
+}
+
+static bool has(const LayoutValidation& validation, const char* code) {
+    return std::ranges::any_of(validation.violations, [&](const auto& issue) { return issue.code == code; });
+}
+
+TEST_CASE("Irregular validation distinguishes stock area from its bounding box") {
+    const auto stock = l_stock(100,40);
+    const auto checked = validate_layout(stock, placed(100,40,0,0));
+    CHECK(checked.violations.empty());
+    CHECK(checked.metrics.sheet_area_mm2 == 6400);
+    CHECK(checked.metrics.utilization_percent == 62.5);
+    CHECK_THROWS_AS(solve_shelves(stock), std::invalid_argument);
+    CHECK(has(validate_layout(l_stock(60,60), placed(60,60,40,40)), "outside_stock_region"));
+}
+
+TEST_CASE("Irregular validation checks the complete polygon and edge margin") {
+    CHECK(has(validate_layout(l_stock(100,40,1), placed(100,40,0,0)), "edge_margin_violation"));
+    CHECK(validate_layout(l_stock(98,38,1), placed(98,38,1,1)).violations.empty());
+    auto corrupted = placed(98,38,1,1);
+    corrupted.placements[0].outline_mm[0].x += 1;
+    CHECK(has(validate_layout(l_stock(98,38,1), corrupted), "outline_mismatch"));
+
+    NestingRequest u{{100,100},0,0,{{"part",rect(80,10),1,false}},
+        {{0,0},{100,0},{100,100},{70,100},{70,30},{30,30},{30,100},{0,100}}};
+    CHECK(has(validate_layout(u, placed(80,10,10,60)), "outside_stock_region"));
+    CHECK(validate_layout(u, placed(80,10,10,10)).violations.empty());
+}

@@ -31,6 +31,7 @@ struct NestingRequest {
     double edge_margin_mm;
     double part_spacing_mm;
     std::vector<Part> parts;
+    std::vector<Point> stock_outline_mm{};
 };
 
 struct Placement {
