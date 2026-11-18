@@ -35,3 +35,7 @@
 #nesting-outline .nesting-sheet{fill:#181c1f;stroke:#778087}
 #nesting-outline .nesting-instance{fill:#273d43;stroke:#00d2ff;cursor:pointer}
 #nesting-outline .nesting-instance[aria-pressed="true"],#nesting-outline .nesting-instance:focus-visible{fill:#3e565d;stroke:#b1ecf8}
+#compare-results[hidden],#compare-actions[hidden]{display:none!important}
+#compare-run:disabled,#compare-apply:disabled{opacity:.5;cursor:not-allowed}
+.compare-sheet{fill:#181c1f;stroke:#778087}
+.compare-part{fill:#273d43;stroke:#00d2ff}

@@ -57,6 +57,20 @@ The baseline uses bounding-box shelves, including for concave outlines. It does 
 
 See the [nesting algorithm, validator, limits and API contract](docs/nesting.md).
 
+## Compare shelf and contour layouts
+
+1. Import `fixtures/dxf/interlocking_a.dxf` and `fixtures/dxf/interlocking_b.dxf`. Leave each quantity at 1 and rotation disabled.
+2. Set the workspace sheet to 100 × 100 mm, with zero edge margin and spacing. Open **Compare nesting strategies**, then select **Run comparison**.
+3. Shelf places one part at 64% utilization. Contour places both at 100%, with the second at (40, 40) mm. Select either validated candidate and choose **Apply to workspace**. Select a polygon and open **Inspect placement** for its position and rotation.
+
+The bounded contour search can stop early or miss placements. The recommendation ranks validated layouts by placed area, placed count, then occupied height. The shelf wins an exact tie. If both strategies place the same parts on the same sheet, their utilization is equal.
+
+With the API running, measure all checked-in comparisons as JSON:
+
+```sh
+python3 fixtures/run_nesting_comparison.py --base-url http://127.0.0.1:8000
+```
+
 ## Build and test
 
 Build a standalone engine wheel, run the C++ tests, and exercise the API against the installed native extension:

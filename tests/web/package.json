@@ -2,7 +2,7 @@
   "name": "offcut-web-checks",
   "private": true,
   "scripts": {
-    "test": "node check.cjs && node nesting.cjs"
+    "test": "node check.cjs && node nesting.cjs && node comparison.cjs"
   },
   "devDependencies": {
     "playwright": "1.65.1"

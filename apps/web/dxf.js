@@ -1,6 +1,6 @@
 import { createNesting } from "./nesting.js";
 
-const storageKey = "offcut-imported-parts";
+import { importedStorageKey, readImportedState } from "./nesting-state.js";
 const byId = (id) => document.getElementById(id);
 const uploadButton = byId("dxf-upload");
 const fileInput = byId("dxf-file");
@@ -14,24 +14,14 @@ const demos = document.querySelectorAll("[data-dxf-demo]");
 const outline = byId("dxf-outline");
 const formatter = new Intl.NumberFormat("en", { maximumSignificantDigits: 9 });
 
-let state = restoreParts();
+let state = readImportedState();
 let pendingFile = null;
 let activeRequest = null;
 const nesting = createNesting(() => state.parts, render);
 
-function restoreParts() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey) || "null");
-    if (Array.isArray(saved?.parts)) return saved;
-  } catch {
-    // Continue with page-local state when session storage is unavailable.
-  }
-  return { parts: [], selected: null };
-}
-
 function saveParts() {
   try {
-    sessionStorage.setItem(storageKey, JSON.stringify(state));
+    sessionStorage.setItem(importedStorageKey, JSON.stringify(state));
     return true;
   } catch {
     return false;
@@ -196,7 +186,7 @@ uploadButton.addEventListener("drop", (event) => {
 window.addEventListener("pagehide", clearPendingImport);
 window.addEventListener("pageshow", (event) => {
   if (event.persisted) {
-    state = restoreParts();
+    state = readImportedState();
     nesting.restore();
     render();
   }

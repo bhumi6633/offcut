@@ -1,18 +1,7 @@
-const storageKey = "offcut-baseline-layout";
+import { makeNestingRequest, readNestingState, saveNestingState, strategyLabel } from "./nesting-state.js";
+
 const svgNamespace = "http://www.w3.org/2000/svg";
 const number = new Intl.NumberFormat("en", { maximumSignificantDigits: 9 });
-const defaults = { width: "200", height: "120", margin: "0", spacing: "0" };
-
-function restore() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey) || "null");
-    if (saved?.sheet && Array.isArray(saved.partSettings)) return saved;
-  } catch {
-    // Continue with page-local state when session storage is unavailable.
-  }
-  return { sheet: { ...defaults }, partSettings: [], active: false, stale: false };
-}
-
 export function createNesting(getParts, renderWorkspace) {
   const byId = (id) => document.getElementById(id);
   const form = byId("nesting-form");
@@ -21,16 +10,11 @@ export function createNesting(getParts, renderWorkspace) {
   const status = byId("nesting-status");
   const svg = byId("nesting-outline");
   const instances = byId("nesting-instance");
-  let state = restore();
+  let state = readNestingState();
   let pending = null;
 
   function save() {
-    try {
-      sessionStorage.setItem(storageKey, JSON.stringify(state));
-      return true;
-    } catch {
-      return false;
-    }
+    return saveNestingState(state);
   }
 
   function announce(message, error = false) {
@@ -69,7 +53,8 @@ export function createNesting(getParts, renderWorkspace) {
     if (!state.result) return;
     const qualifier = state.stale ? " · Previous result · Inputs changed"
       : state.previous ? " · Previous result" : "";
-    byId("nesting-heading").textContent = "Baseline · Validated" + qualifier;
+    const label = state.result.algorithm === "contour_candidate_v1" ? strategyLabel(state.result.algorithm) : "Baseline";
+    byId("nesting-heading").textContent = label + " · Validated" + qualifier;
     const metrics = state.result.metrics;
     const lead = state.result.status === "empty" ? "No instances placed. "
       : state.result.status === "partial" ? "Partial layout. " : "";
@@ -77,7 +62,7 @@ export function createNesting(getParts, renderWorkspace) {
       metrics.placed_count + "/" + metrics.requested_count + " placed · " +
       metrics.unplaced_count + " unplaced";
     byId("nesting-summary").textContent = summary;
-    byId("nesting-inspector-summary").textContent = "Baseline · Validated" + qualifier + " · " + summary;
+    byId("nesting-inspector-summary").textContent = label + " · Validated" + qualifier + " · " + summary;
   }
 
   function partName(id) {
@@ -114,6 +99,8 @@ export function createNesting(getParts, renderWorkspace) {
   function render() {
     form.hidden = !getParts().length;
     showLayout.hidden = !state.result || active();
+    showLayout.textContent = state.result?.algorithm === "contour_candidate_v1"
+      ? "Show contour layout" : "Show baseline layout";
     byId("nesting-preview").hidden = byId("nesting-inspector").hidden = !active();
     for (const [key, value] of Object.entries(state.sheet)) form.elements[key].value = value;
     if (!active()) return;
@@ -157,7 +144,8 @@ export function createNesting(getParts, renderWorkspace) {
     for (const { part_id, count, reason } of groups.values()) {
       const item = document.createElement("li");
       item.textContent = count + " × " + partName(part_id) + " · " +
-        (reason === "exceeds_sheet_bounds" ? "Exceeds usable sheet bounds" : "Baseline found no placement");
+        (reason === "exceeds_sheet_bounds" ? "Exceeds usable sheet bounds"
+          : reason === "not_placed_by_contour" ? "Contour search found no placement" : "Baseline found no placement");
       list.append(item);
     }
     syncHeading();
@@ -219,17 +207,7 @@ export function createNesting(getParts, renderWorkspace) {
       fail("Leave a positive sheet interior after subtracting the edge margin.");
       return;
     }
-    const request = {
-      sheet: { width_mm: +width, height_mm: +height },
-      edge_margin_mm: +margin,
-      part_spacing_mm: +spacing,
-      parts: getParts().map((part, index) => ({
-        part_id: "part-" + (index + 1),
-        outline_mm: part.outline_mm,
-        quantity: +state.partSettings[index].quantity,
-        allowed_rotations: state.partSettings[index].rotate ? [0, 90] : [0],
-      })),
-    };
+    const request = makeNestingRequest(getParts(), state);
 
     const controller = new AbortController();
     pending = controller;
@@ -268,7 +246,7 @@ export function createNesting(getParts, renderWorkspace) {
   }
 
   form.addEventListener("input", (event) => {
-    if (Object.hasOwn(defaults, event.target.name)) {
+    if (Object.hasOwn(state.sheet, event.target.name)) {
       state.sheet[event.target.name] = event.target.value;
       changed();
     }
@@ -292,6 +270,6 @@ export function createNesting(getParts, renderWorkspace) {
 
   return {
     active, changed, partControls, render, showPart,
-    restore: () => { state = restore(); },
+    restore: () => { state = readNestingState(); },
   };
 }
