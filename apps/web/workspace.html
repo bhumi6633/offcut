@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><title>Offcut · Nesting workspace</title><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="assets/tailwind.js"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"tertiary-fixed-dim":"#ffba38","on-secondary":"#00363d","on-primary-fixed":"#3b0900","tertiary":"#ffba38","outline-variant":"#5b4039","surface-container-highest":"#323538","on-error-container":"#ffdad6","on-surface-variant":"#e4beb4","primary-container":"#ff5722","surface-dim":"#111417","primary":"#ffb5a0","inverse-primary":"#b02f00","surface-container":"#1d2023","error":"#ffb4ab","on-tertiary-fixed":"#281900","surface":"#111417","on-tertiary-container":"#3a2600","tertiary-container":"#c08600","surface-container-low":"#191c1f","inverse-surface":"#e1e2e7","secondary-fixed-dim":"#00daf3","outline":"#ab8980","on-primary":"#5f1500","inverse-on-surface":"#2e3134","background":"#111417","on-secondary-fixed":"#001f24","secondary-fixed":"#9cf0ff","surface-bright":"#37393d","on-primary-fixed-variant":"#862200","surface-variant":"#323538","on-secondary-container":"#00616d","on-error":"#690005","on-primary-container":"#541200","tertiary-fixed":"#ffdeac","surface-tint":"#ffb5a0","on-tertiary-fixed-variant":"#604100","secondary":"#bdf4ff","error-container":"#93000a","primary-fixed":"#ffdbd1","secondary-container":"#00e3fd","on-tertiary":"#432c00","on-background":"#e1e2e7","on-surface":"#e1e2e7","surface-container-high":"#272a2d","on-secondary-fixed-variant":"#004f58","primary-fixed-dim":"#ffb5a0","surface-container-lowest":"#0b0e11"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-xs":"4px","gutter":"12px","space-lg":"16px","space-md":"12px","space-xl":"24px","margin":"12px","space-sm":"8px"},"fontFamily":{"mono-coordinate":["JetBrains Mono"],"mono-metric-sm":["JetBrains Mono"],"body-sm":["Inter"],"body-bold":["Inter"],"headline-md":["Space Grotesk"],"headline-lg":["Space Grotesk"],"label-caps":["Space Grotesk"],"display-hud":["JetBrains Mono"],"mono-metric":["JetBrains Mono"],"body-default":["Inter"]},"fontSize":{"mono-coordinate":["10px",{"lineHeight":"12px","letterSpacing":"0.02em","fontWeight":"400"}],"mono-metric-sm":["11px",{"lineHeight":"14px","letterSpacing":"0em","fontWeight":"400"}],"body-sm":["11px",{"lineHeight":"15px","letterSpacing":"0.01em","fontWeight":"400"}],"body-bold":["13px",{"lineHeight":"18px","letterSpacing":"0em","fontWeight":"600"}],"headline-md":["16px",{"lineHeight":"22px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-lg":["22px",{"lineHeight":"28px","letterSpacing":"-0.02em","fontWeight":"600"}],"label-caps":["10px",{"lineHeight":"12px","letterSpacing":"0.08em","fontWeight":"700"}],"display-hud":["28px",{"lineHeight":"32px","letterSpacing":"-0.03em","fontWeight":"600"}],"mono-metric":["13px",{"lineHeight":"16px","letterSpacing":"-0.02em","fontWeight":"500"}],"body-default":["13px",{"lineHeight":"18px","letterSpacing":"0em","fontWeight":"400"}]}}}}</script><link rel="stylesheet" href="assets/symbols.css"><style>header a[data-path="cad-nesting"]{border-bottom:2px solid #00cbd6;color:#9cf5ff;background:#24292b} @media(max-width:1023px){nav:has([data-path]){display:flex!important;overflow:auto;max-width:100vw}header:has([data-path]){overflow-x:auto}}</style><link rel="stylesheet" href="pages.css"></head><body data-page-group="workspace" data-page-view="layout" class="bg-surface-container-lowest text-on-surface antialiased select-none"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.5)]"><div class="h-14 w-full px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><span class="flex items-center justify-center w-7 h-7 bg-surface-container-high rounded text-secondary-container font-mono-metric text-mono-metric font-bold">◧</span><div class="flex flex-col"><div class="flex items-center gap-space-xs"><span class="font-headline-md text-headline-md tracking-wider text-on-surface uppercase">OFFCUT</span><span class="px-1.5 py-0.5 bg-surface-container text-secondary text-mono-coordinate font-mono-coordinate rounded border border-surface-container-highest">CAD-CAM V4.2</span></div><span class="font-label-caps text-label-caps text-on-surface-variant uppercase hidden xl:inline">Automated Sheet-Metal Nesting Engine</span></div></div><div class="h-6 w-px bg-surface-container-highest hidden md:block"></div><div class="hidden lg:flex items-center gap-space-sm px-space-sm py-1 bg-surface-container-low rounded border border-surface-container-highest"><span class="w-2 h-2 rounded-full bg-secondary-container animate-pulse"></span><span class="font-mono-coordinate text-mono-coordinate text-on-surface tracking-wider uppercase">DEMO JOB <span class="text-outline">//</span> JOB: 400×200 mm Mild Steel</span></div></div><nav class="flex items-center gap-space-xs" data-active-classes="bg-surface-container-high text-secondary border-b-2 border-secondary-container font-body-bold"><a aria-current="page" class="px-space-md py-2 transition-colors rounded bg-surface-container-high text-secondary border-b-2 border-secondary-container font-body-bold" data-path="cad-nesting" href="workspace.html">CAD Nesting</a><a class="px-space-md py-2 font-body-default text-body-default text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors rounded" data-path="solver-optimization" href="solver.html">Solver &amp; Optimization</a><a class="px-space-md py-2 font-body-default text-body-default text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors rounded" data-path="cnc-toolpath-g-code" href="toolpath.html">CNC Toolpath &amp; G-Code</a><a class="px-space-md py-2 font-body-default text-body-default text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors rounded" data-path="scrap-stock-inventory" href="stock.html">Scrap &amp; Stock Inventory</a></nav><div class="flex items-center gap-space-md"><button class="hidden sm:flex items-center gap-space-xs px-space-md py-1.5 bg-primary-container text-on-primary font-headline-md text-body-bold rounded hover:opacity-90 transition-opacity"><span class="material-symbols-outlined text-[16px]">terminal</span><span>Quick Export G-Code</span></button><button class="hidden md:flex items-center gap-space-xs px-space-sm py-1.5 bg-surface-container text-secondary text-mono-metric-sm font-mono-metric-sm rounded hover:bg-surface-container-high hover:text-on-surface transition-colors border border-surface-container-highest"><span class="material-symbols-outlined text-[15px]">tune</span><span>System Status</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><aside class="fixed left-0 top-14 bottom-10 w-12 bg-surface-container-lowest z-40 flex flex-col items-center py-space-sm justify-between shadow-[1px_0_4px_rgba(0,0,0,0.4)]"><div class="flex flex-col items-center gap-space-xs w-full"><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-secondary transition-colors" title="Select tool"><span class="material-symbols-outlined text-[18px]">near_me</span></button><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-secondary transition-colors" title="Sheet Clamps"><span class="material-symbols-outlined text-[18px]">crop</span></button><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-secondary transition-colors" title="Kerf &amp; Lead-in"><span class="material-symbols-outlined text-[18px]">radar</span></button><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-secondary transition-colors" title="Cut Sequence"><span class="material-symbols-outlined text-[18px]">conversion_path</span></button><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-secondary transition-colors" title="Dimension Annotations"><span class="material-symbols-outlined text-[18px]">straighten</span></button></div><div class="flex flex-col items-center gap-space-xs w-full"><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" title="Canvas Settings"><span class="material-symbols-outlined text-[18px]">settings</span></button><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" title="Terminal logs"><span class="material-symbols-outlined text-[18px]">code</span></button></div></aside><div class="pl-12"><main class="relative pt-14 pb-10 bg-surface-container-lowest min-h-screen"><nav class="offcut-subnav bg-surface-container-low font-body-default text-body-default" aria-label="Section pages"><a class="px-space-md py-2 rounded bg-surface-container-high text-secondary border-b-2 border-secondary-container font-body-bold" href="workspace.html" aria-current="page">Nesting workspace</a><a class="px-space-md py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface" href="part-details.html">Part inspector & yield</a></nav><div class="flex flex-col w-full text-on-surface">
+<!-- Interactive CAD Nesting Studio Main Workspace -->
+<div class="grid grid-cols-12 gap-gutter p-gutter w-full">
+<!-- LEFT COLUMN: Part Queue & DXF Input --><div class="col-span-12 lg:col-span-3 flex flex-col gap-space-md" data-page-panels="layout">
+<!-- Section Header -->
+<div class="bg-surface-container-low p-space-md rounded shadow-sm flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary-container text-[18px]">inventory_2</span>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md uppercase tracking-wider text-on-surface">Part Queue</span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant" id="dxf-queue-label">DEMO QUEUE (4 ENTRIES)</span>
+</div>
+</div>
+<span class="px-space-xs py-0.5 bg-surface-container-high text-secondary font-mono-coordinate text-mono-coordinate rounded" data-dxf-demo>DEMO · 24/26 NESTED</span>
+</div>
+<!-- Quick Upload Dropzone Button -->
+<button id="dxf-upload" type="button" class="group w-full py-space-md px-space-md bg-surface-container-low hover:bg-surface-container transition-colors rounded shadow-sm flex flex-col items-center justify-center gap-space-xs text-left cursor-pointer">
+<div class="flex items-center gap-space-sm text-secondary">
+<span class="material-symbols-outlined text-[20px] group-hover:-translate-y-0.5 transition-transform">cloud_upload</span>
+<span class="font-body-bold text-body-bold tracking-wide">Import Profile (DXF)</span>
+</div>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Drop an ASCII DXF or click to browse</span>
+</button>
+<input id="dxf-file" type="file" accept=".dxf" hidden/>
+<p id="dxf-status" role="status" class="font-mono-coordinate text-mono-coordinate text-on-surface-variant" hidden></p>
+<form id="dxf-units" class="bg-surface-container-low rounded p-space-sm" hidden>
+  <label for="dxf-unit-choice">Drawing units</label>
+  <select id="dxf-unit-choice" class="bg-surface-container rounded p-1" required>
+    <option value="">Choose units</option>
+    <option value="mm">Millimetres (mm)</option>
+    <option value="in">Inches (in)</option>
+  </select>
+  <button type="submit" class="bg-surface-container-high rounded p-1 text-secondary">Retry import</button>
+</form>
+<div id="dxf-parts" class="flex flex-col gap-space-sm" aria-label="Imported parts" hidden></div>
+<!-- Active Parts List -->
+<div data-dxf-demo class="flex flex-col gap-space-sm">
+<!-- Part Item 1: Selected & Fully Placed -->
+<div class="relative bg-surface-container p-space-sm rounded shadow-sm flex flex-col gap-space-xs transition-colors cursor-pointer group">
+<div class="absolute left-0 top-0 bottom-0 w-1 bg-secondary-container rounded-l"></div>
+<div class="flex items-center justify-between pl-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="w-12 h-12 bg-surface-container-lowest rounded flex items-center justify-center p-1 relative overflow-hidden">
+<!-- Vector Mini-Preview: Bracket L100 -->
+<svg class="w-full h-full text-secondary-container stroke-current fill-surface-container-high/40" stroke-width="1.5" viewbox="0 0 40 40">
+<polygon points="6,6 34,6 34,16 18,16 18,34 6,34"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="12" cy="11" r="2.5"></circle>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="12" cy="27" r="2.5"></circle>
+</svg>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-body-bold text-body-bold text-secondary-fixed">Bracket-L100</span>
+<span class="material-symbols-outlined text-[14px] text-secondary">verified</span>
+</div>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Mild Steel 2.0mm</span>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-mono-metric text-mono-metric text-secondary-container">8 / 8</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Placed</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs px-space-xs bg-surface-container-low rounded">
+<div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>100×60 mm</span>
+<span>•</span>
+<span>Snap: 90°</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded transition-colors" title="Flip Mirror X">
+<span class="material-symbols-outlined text-[14px]">flip</span>
+</button>
+<button class="p-1 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded transition-colors" title="Rotate 90deg">
+<span class="material-symbols-outlined text-[14px]">rotate_right</span>
+</button>
+<button class="p-1 text-secondary-container hover:bg-surface-container-high rounded transition-colors" title="Lock part">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Part Item 2: Partially Placed -->
+<div class="relative bg-surface-container-low hover:bg-surface-container p-space-sm rounded shadow-sm flex flex-col gap-space-xs transition-colors cursor-pointer group">
+<div class="flex items-center justify-between pl-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="w-12 h-12 bg-surface-container-lowest rounded flex items-center justify-center p-1 relative overflow-hidden">
+<!-- Vector Mini-Preview: Flange C40 -->
+<svg class="w-full h-full text-tertiary-fixed-dim stroke-current fill-surface-container-high/40" stroke-width="1.5" viewbox="0 0 40 40">
+<path d="M8,10 C8,8 32,8 32,10 L32,30 C32,32 8,32 8,30 Z"></path>
+<circle class="fill-surface-container-lowest stroke-tertiary" cx="20" cy="20" r="4"></circle>
+</svg>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-body-bold text-body-bold text-on-surface">Flange-C40</span>
+<span class="px-1 py-0.2 bg-tertiary/20 text-tertiary font-mono-coordinate text-mono-coordinate rounded">UNFINISHED</span>
+</div>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Mild Steel 2.0mm</span>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-mono-metric text-mono-metric text-tertiary font-bold">4 / 6</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Placed</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs px-space-xs bg-surface-container-lowest rounded">
+<div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>80×40 mm</span>
+<span>•</span>
+<span>Snap: Free</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded transition-colors" title="Flip Mirror">
+<span class="material-symbols-outlined text-[14px]">flip</span>
+</button>
+<button class="p-1 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded transition-colors" title="Rotate">
+<span class="material-symbols-outlined text-[14px]">rotate_right</span>
+</button>
+<button class="p-1 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded transition-colors" title="Nest Remaining">
+<span class="material-symbols-outlined text-[14px]">add_circle</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Part Item 3: Placed -->
+<div class="relative bg-surface-container-low hover:bg-surface-container p-space-sm rounded shadow-sm flex flex-col gap-space-xs transition-colors cursor-pointer group">
+<div class="flex items-center justify-between pl-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="w-12 h-12 bg-surface-container-lowest rounded flex items-center justify-center p-1 relative overflow-hidden">
+<!-- Vector Mini-Preview: Rib Reinforce T2 -->
+<svg class="w-full h-full text-secondary stroke-current fill-surface-container-high/30" stroke-width="1.5" viewbox="0 0 40 40">
+<polygon points="5,32 20,8 35,32 27,32 20,20 13,32"></polygon>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="font-body-bold text-body-bold text-on-surface">Rib-Reinforce-T2</span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Mild Steel 2.0mm</span>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-mono-metric text-mono-metric text-secondary-container">6 / 6</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Placed</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs px-space-xs bg-surface-container-lowest rounded">
+<div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>120×45 mm</span>
+<span>•</span>
+<span>Snap: 45°</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded transition-colors">
+<span class="material-symbols-outlined text-[14px]">flip</span>
+</button>
+<button class="p-1 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded transition-colors">
+<span class="material-symbols-outlined text-[14px]">rotate_right</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Part Item 4: Placed Gusset -->
+<div class="relative bg-surface-container-low hover:bg-surface-container p-space-sm rounded shadow-sm flex flex-col gap-space-xs transition-colors cursor-pointer group">
+<div class="flex items-center justify-between pl-space-xs">
+<div class="flex items-center gap-space-sm">
+<div class="w-12 h-12 bg-surface-container-lowest rounded flex items-center justify-center p-1 relative overflow-hidden">
+<!-- Vector Mini-Preview: Gusset Angle 90 -->
+<svg class="w-full h-full text-secondary stroke-current fill-surface-container-high/30" stroke-width="1.5" viewbox="0 0 40 40">
+<polygon points="8,8 32,32 8,32"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="14" cy="26" r="2.5"></circle>
+</svg>
+</div>
+<div class="flex flex-col">
+<span class="font-body-bold text-body-bold text-on-surface">Gusset-Angle-90</span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Mild Steel 2.0mm</span>
+</div>
+</div>
+<div class="flex flex-col items-end">
+<span class="font-mono-metric text-mono-metric text-secondary-container">6 / 6</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Placed</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-xs px-space-xs bg-surface-container-lowest rounded">
+<div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>90×90 mm</span>
+<span>•</span>
+<span>Snap: 90°</span>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded transition-colors">
+<span class="material-symbols-outlined text-[14px]">flip</span>
+</button>
+<button class="p-1 text-on-surface-variant hover:text-secondary hover:bg-surface-container-high rounded transition-colors">
+<span class="material-symbols-outlined text-[14px]">rotate_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Queue Meta Summary -->
+<div data-dxf-demo class="bg-surface-container-low p-space-md rounded flex flex-col gap-space-xs shadow-sm mt-auto">
+<div class="flex items-center justify-between font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>BATCH RUNTIME EST.</span>
+<span class="text-tertiary">04m 12s</span>
+</div>
+<div class="flex items-center justify-between font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>RAW SHEET UTILIZED</span>
+<span class="text-secondary-fixed">2.75 m² / 2.88 m²</span>
+</div>
+<div class="w-full bg-surface-container-highest h-1 rounded overflow-hidden mt-1">
+<div class="bg-secondary-container h-full" style="width: 95.4%;"></div>
+</div>
+</div>
+</div>
+<!-- CENTER COLUMN: Interactive Cutting Bed & Nesting Canvas --><div class="col-span-12 lg:col-span-6 flex flex-col gap-space-md" data-page-panels="layout">
+<section id="dxf-preview" class="bg-surface-container-lowest rounded shadow-inner p-space-md flex flex-col gap-space-sm" hidden>
+  <div class="flex flex-wrap justify-between items-center gap-space-sm bg-surface-container-low rounded p-space-sm">
+    <div class="min-w-0">
+      <h2 class="font-headline-md text-headline-md text-on-surface">Imported DXF outline</h2>
+      <p id="dxf-preview-filename" class="break-all text-on-surface-variant"></p>
+    </div>
+    <a class="text-secondary" href="part-details.html">Part inspector</a>
+  </div>
+  <svg id="dxf-outline" role="img" aria-label="Imported part outline, CAD Y up" class="offcut-dxf-outline w-full" preserveAspectRatio="xMidYMid meet">
+    <polygon class="stroke-secondary-container fill-surface-container" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
+  </svg>
+  <p class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Local coordinates · mm · Y up</p>
+</section>
+<!-- Viewport Header Toolbar -->
+<div data-dxf-demo class="bg-surface-container-low px-space-md py-space-sm rounded shadow-sm flex flex-wrap items-center justify-between gap-space-sm">
+<!-- Canvas Mode Switcher -->
+<div class="flex items-center bg-surface-container-lowest p-0.5 rounded">
+<button class="px-space-sm py-1 bg-surface-container-high text-secondary-fixed font-body-bold text-body-sm rounded shadow-sm flex items-center gap-1" id="btn-ortho">
+<span class="material-symbols-outlined text-[14px]">view_quilt</span>
+<span>2D Flat Layout</span>
+</button>
+<button class="px-space-sm py-1 text-on-surface-variant hover:text-on-surface font-body-default text-body-sm rounded flex items-center gap-1 transition-colors" id="btn-isometric">
+<span class="material-symbols-outlined text-[14px]">view_in_ar</span>
+<span>3D Isometric</span>
+</button>
+<button class="px-space-sm py-1 text-on-surface-variant hover:text-on-surface font-body-default text-body-sm rounded flex items-center gap-1 transition-colors" id="btn-kerf">
+<span class="material-symbols-outlined text-[14px]">blur_on</span>
+<span>Kerf Overlay</span>
+</button>
+</div>
+<!-- Zoom & Bed Alignment Buttons -->
+<div class="flex items-center gap-space-xs">
+<div class="flex items-center bg-surface-container-lowest px-1 rounded font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<button class="p-1 hover:text-secondary transition-colors" title="Zoom Out"><span class="material-symbols-outlined text-[15px]">remove</span></button>
+<span class="px-1.5 text-secondary">75%</span>
+<button class="p-1 hover:text-secondary transition-colors" title="Zoom In"><span class="material-symbols-outlined text-[15px]">add</span></button>
+</div>
+<button class="px-2 py-1 bg-surface-container-high text-on-surface hover:text-secondary rounded font-mono-coordinate text-mono-coordinate flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[14px]">fit_screen</span>
+<span>Fit Bed</span>
+</button>
+<button class="p-1 bg-surface-container-high text-on-surface hover:text-secondary rounded transition-colors" title="Reset Origin">
+<span class="material-symbols-outlined text-[16px]">restart_alt</span>
+</button>
+</div>
+</div>
+<!-- VIEWPORT CANVAS AREA -->
+<div data-dxf-demo class="relative w-full h-[620px] bg-surface-container-lowest rounded shadow-inner overflow-hidden select-none flex items-center justify-center p-space-md">
+<!-- Live Precision Bed Grid & Coordinates Background -->
+<div class="absolute inset-0 opacity-20 pointer-events-none" style="background-size: 32px 32px; background-image: linear-gradient(to right, #323538 1px, transparent 1px), linear-gradient(to bottom, #323538 1px, transparent 1px);"></div>
+<!-- Floating HUD Pill Overlay (Top-Left) -->
+<div class="absolute top-space-md left-space-md z-20 flex flex-col gap-1 bg-surface-container-low/90 backdrop-blur-md p-space-sm rounded shadow-md">
+<div class="flex items-center gap-space-xs font-mono-coordinate text-mono-coordinate text-secondary-fixed">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary-container animate-pulse"></span>
+<span>SNAP TO SEAM: ACTIVE (0.5mm TOLERANCE)</span>
+</div>
+<div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>KERF: <strong class="text-on-surface">0.18 mm</strong></span>
+<span>•</span>
+<span>GRAIN: <strong class="text-on-surface">HORIZONTAL →</strong></span>
+</div>
+</div>
+<!-- Floating Conflict / Status Telemetry (Top-Right) -->
+<div class="absolute top-space-md right-space-md z-20 flex items-center gap-space-xs bg-surface-container-low/90 backdrop-blur-md px-space-sm py-1 rounded shadow-md">
+<span class="material-symbols-outlined text-secondary-container text-[16px]">check_circle</span>
+<span class="font-mono-coordinate text-mono-coordinate text-secondary-container font-bold">0 COLLISIONS DETECTED</span>
+</div>
+<!-- CAD SHEET PLATE: 2400 x 1200 mm Virtual Bed -->
+<div class="relative w-[540px] h-[270px] bg-surface-container-low rounded shadow-2xl p-2 transition-transform">
+<!-- Sheet Coordinate Dimensions Label -->
+<div class="absolute -top-5 left-0 right-0 flex items-center justify-between font-mono-coordinate text-mono-coordinate text-outline">
+<span>X: 0.00</span>
+<span class="text-secondary">2400.00 mm (Stock Width)</span>
+<span>X: 2400.00</span>
+</div>
+<div class="absolute top-0 bottom-0 -left-6 flex flex-col justify-between font-mono-coordinate text-mono-coordinate text-outline">
+<span>Y: 1200</span>
+<span class="text-secondary [writing-mode:vertical-rl] rotate-180">1200.00 mm</span>
+<span>Y: 0</span>
+</div>
+<!-- Uncut Stock Remnant Hatch Zone (Right Offcut Margin) -->
+<div class="absolute right-2 top-2 bottom-2 w-14 bg-surface-container-high/40 rounded flex flex-col items-center justify-center pointer-events-none overflow-hidden">
+<svg class="absolute inset-0 w-full h-full opacity-30" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern height="10" id="scrap-hatch" patterntransform="rotate(45 0 0)" patternunits="userSpaceOnUse" width="10">
+<line class="stroke-outline" stroke-width="1.5" x1="0" x2="0" y1="0" y2="10"></line>
+</pattern>
+</defs>
+<rect fill="url(#scrap-hatch)" height="100%" width="100%"></rect>
+</svg>
+<span class="font-mono-coordinate text-mono-coordinate text-outline-variant [writing-mode:vertical-rl] font-bold tracking-widest relative z-10">REUSABLE OFFCUT</span>
+</div>
+<!-- COMMON CUT LINE HIGHLIGHT (Dashed Accent) -->
+<div class="absolute left-[134px] top-[40px] h-[180px] w-0.5 bg-secondary-container/80 z-20 pointer-events-none">
+<span class="absolute -left-12 top-1/2 -translate-y-1/2 px-1 bg-surface-container-lowest text-secondary-fixed font-mono-coordinate text-mono-coordinate rounded">COMMON KERF</span>
+</div>
+<!-- SVG NESTING LAYOUT (Vectors with Interlocking Shapes) -->
+<svg class="w-full h-full relative z-10" viewbox="0 0 540 270">
+<!-- Sheet Boundary Clamps -->
+<rect class="stroke-surface-container-highest" fill="none" height="270" stroke-dasharray="4,4" stroke-width="2" width="540" x="0" y="0"></rect>
+<!-- Group: Bracket L100 Matrix (Tessellated Cyan Parts) -->
+<!-- Part 1 (Selected Item) -->
+<g class="cursor-pointer group" transform="translate(18, 30)">
+<polygon class="fill-surface-container-high stroke-secondary-container" points="0,0 70,0 70,28 35,28 35,70 0,70" stroke-width="2"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="16" cy="14" r="5" stroke-width="1"></circle>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="16" cy="50" r="5" stroke-width="1"></circle>
+<!-- Part Reticle & Lead-in Marker -->
+<line class="stroke-primary-container" stroke-width="1.5" x1="0" x2="-8" y1="0" y2="-8"></line>
+<circle class="fill-primary-container" cx="-8" cy="-8" r="2"></circle>
+<!-- Dynamic Bounding box on selection -->
+<rect class="stroke-secondary-container" fill="none" height="76" stroke-dasharray="2,2" stroke-width="1" width="76" x="-3" y="-3"></rect>
+<text class="fill-secondary font-mono-coordinate text-[7px]" text-anchor="middle" x="36" y="20">#B100-01</text>
+</g>
+<!-- Part 2: Tessellated Inverted Bracket (Common Line Shared) -->
+<g class="cursor-pointer" transform="translate(53, 58) rotate(180 35 35)">
+<polygon class="fill-surface-container-high/80 stroke-secondary" points="0,0 70,0 70,28 35,28 35,70 0,70" stroke-width="1.5"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="16" cy="14" r="5" stroke-width="1"></circle>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="16" cy="50" r="5" stroke-width="1"></circle>
+<text class="fill-secondary font-mono-coordinate text-[7px]" text-anchor="middle" x="36" y="20">#B100-02</text>
+</g>
+<!-- Part 3 & 4: Second Tessellated Pair -->
+<g class="cursor-pointer" transform="translate(138, 30)">
+<polygon class="fill-surface-container-high/80 stroke-secondary" points="0,0 70,0 70,28 35,28 35,70 0,70" stroke-width="1.5"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="16" cy="14" r="5" stroke-width="1"></circle>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="16" cy="50" r="5" stroke-width="1"></circle>
+</g>
+<g class="cursor-pointer" transform="translate(173, 58) rotate(180 35 35)">
+<polygon class="fill-surface-container-high/80 stroke-secondary" points="0,0 70,0 70,28 35,28 35,70 0,70" stroke-width="1.5"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="16" cy="14" r="5" stroke-width="1"></circle>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="16" cy="50" r="5" stroke-width="1"></circle>
+</g>
+<!-- Group: Gusset Angle 90 (Tessellated Triangular Wedges) -->
+<g class="cursor-pointer" transform="translate(255, 30)">
+<polygon class="fill-surface-container stroke-secondary" points="0,0 60,60 0,60" stroke-width="1.5"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="15" cy="45" r="4" stroke-width="1"></circle>
+</g>
+<g class="cursor-pointer" transform="translate(258, 28) rotate(180 30 30)">
+<polygon class="fill-surface-container stroke-secondary" points="0,0 60,60 0,60" stroke-width="1.5"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="15" cy="45" r="4" stroke-width="1"></circle>
+</g>
+<g class="cursor-pointer" transform="translate(320, 30)">
+<polygon class="fill-surface-container stroke-secondary" points="0,0 60,60 0,60" stroke-width="1.5"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="15" cy="45" r="4" stroke-width="1"></circle>
+</g>
+<!-- Group: Amber Parts (Flange-C40 nested in lower corridors) -->
+<g class="cursor-pointer" transform="translate(20, 135)">
+<rect class="fill-surface-container-high stroke-tertiary-fixed-dim" height="34" rx="4" stroke-width="1.5" width="70" x="0" y="0"></rect>
+<circle class="fill-surface-container-lowest stroke-tertiary" cx="35" cy="17" r="7" stroke-width="1"></circle>
+<!-- Grain Direction Arrow -->
+<path class="stroke-outline stroke-1" d="M20,17 L50,17 M46,13 L50,17 L46,21" fill="none"></path>
+</g>
+<g class="cursor-pointer" transform="translate(98, 135)">
+<rect class="fill-surface-container-high stroke-tertiary-fixed-dim" height="34" rx="4" stroke-width="1.5" width="70" x="0" y="0"></rect>
+<circle class="fill-surface-container-lowest stroke-tertiary" cx="35" cy="17" r="7" stroke-width="1"></circle>
+</g>
+<g class="cursor-pointer" transform="translate(176, 135)">
+<rect class="fill-surface-container-high stroke-tertiary-fixed-dim" height="34" rx="4" stroke-width="1.5" width="70" x="0" y="0"></rect>
+<circle class="fill-surface-container-lowest stroke-tertiary" cx="35" cy="17" r="7" stroke-width="1"></circle>
+</g>
+<g class="cursor-pointer" transform="translate(254, 135)">
+<rect class="fill-surface-container-high stroke-tertiary-fixed-dim" height="34" rx="4" stroke-width="1.5" width="70" x="0" y="0"></rect>
+<circle class="fill-surface-container-lowest stroke-tertiary" cx="35" cy="17" r="7" stroke-width="1"></circle>
+</g>
+<!-- Group: Rib-Reinforce-T2 (Trapezoids Nested in Gap) -->
+<g class="cursor-pointer" transform="translate(20, 190)">
+<polygon class="fill-surface-container stroke-secondary" points="0,40 25,0 75,0 100,40" stroke-width="1.5"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="50" cy="20" r="5" stroke-width="1"></circle>
+</g>
+<g class="cursor-pointer" transform="translate(125, 230) rotate(180 50 20)">
+<polygon class="fill-surface-container stroke-secondary" points="0,40 25,0 75,0 100,40" stroke-width="1.5"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="50" cy="20" r="5" stroke-width="1"></circle>
+</g>
+<g class="cursor-pointer" transform="translate(230, 190)">
+<polygon class="fill-surface-container stroke-secondary" points="0,40 25,0 75,0 100,40" stroke-width="1.5"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="50" cy="20" r="5" stroke-width="1"></circle>
+</g>
+<g class="cursor-pointer" transform="translate(335, 230) rotate(180 50 20)">
+<polygon class="fill-surface-container stroke-secondary" points="0,40 25,0 75,0 100,40" stroke-width="1.5"></polygon>
+<circle class="fill-surface-container-lowest stroke-secondary" cx="50" cy="20" r="5" stroke-width="1"></circle>
+</g>
+<!-- Active Cutting Head Crosshair & Telemetry Pointer -->
+<g class="pointer-events-none" transform="translate(18, 30)">
+<circle class="stroke-primary-container" cx="0" cy="0" fill="none" r="10" stroke-dasharray="3,2" stroke-width="1"></circle>
+<line class="stroke-primary-container" stroke-width="1" x1="-14" x2="14" y1="0" y2="0"></line>
+<line class="stroke-primary-container" stroke-width="1" x1="0" x2="0" y1="-14" y2="14"></line>
+</g>
+</svg>
+<!-- Grain Arrow Visual Overlay -->
+<div class="absolute bottom-2 left-3 flex items-center gap-1 font-mono-coordinate text-mono-coordinate text-outline pointer-events-none">
+<span class="material-symbols-outlined text-[13px]">arrow_right_alt</span>
+<span>ROLLING GRAIN X-AXIS</span>
+</div>
+</div>
+<!-- Canvas Floating Bottom Action Deck -->
+<div class="absolute bottom-space-md left-space-md right-space-md flex items-center justify-between pointer-events-none">
+<div class="flex items-center gap-space-xs bg-surface-container-low/95 backdrop-blur-md px-space-md py-space-sm rounded shadow-lg pointer-events-auto">
+<button class="px-space-md py-1 bg-primary-container text-on-primary font-headline-md text-body-bold rounded hover:opacity-90 transition-opacity flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">auto_fix_high</span>
+<span>Auto-Pack Selection</span>
+</button>
+<button class="px-space-sm py-1 bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-bold text-body-sm rounded transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">grid_goldenratio</span>
+<span>Align Common Lines</span>
+</button>
+<button class="px-space-sm py-1 bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-bold text-body-sm rounded transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[15px]">cleaning_services</span>
+<span>Clear Bed</span>
+</button>
+</div>
+<!-- Quick Canvas Coordinate Tooltip -->
+<div class="bg-surface-container-low/95 backdrop-blur-md px-space-md py-space-sm rounded shadow-lg pointer-events-auto flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate">
+<span class="text-outline">CURSOR:</span>
+<span class="text-secondary font-bold">X: 412.50</span>
+<span class="text-secondary font-bold">Y: 180.00</span>
+</div>
+</div>
+</div>
+<!-- Live Nest Sequence Mini Timeline -->
+<div data-dxf-demo class="bg-surface-container-low px-space-md py-space-sm rounded shadow-sm flex items-center justify-between">
+<div class="flex items-center gap-space-md font-mono-coordinate text-mono-coordinate">
+<div class="flex items-center gap-space-xs text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] text-secondary">alt_route</span>
+<span>PATH SEQ: <strong class="text-secondary">LEAST PIERCE DISTANCE</strong></span>
+</div>
+<span class="text-surface-container-highest">|</span>
+<div class="text-on-surface-variant">
+            HEAD TRAVEL: <strong class="text-on-surface">32.8 m</strong>
+</div>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="p-1 text-on-surface-variant hover:text-secondary rounded transition-colors"><span class="material-symbols-outlined text-[16px]">play_arrow</span></button>
+<span class="font-mono-coordinate text-mono-coordinate text-outline">DEMO · DRY-RUN SIM</span>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN: Inspector & Yield Analysis --><div class="col-span-12 lg:col-span-3 flex flex-col gap-space-md" data-page-panels="inspector" data-page-hidden>
+<section id="dxf-inspector" class="bg-surface-container-low p-space-md rounded shadow-sm flex flex-col gap-space-md" hidden>
+  <div class="flex items-center gap-space-xs">
+    <span class="material-symbols-outlined text-secondary text-[18px]" aria-hidden="true">straighten</span>
+    <h2 class="font-headline-md text-headline-md uppercase tracking-wider text-on-surface">Part Inspector</h2>
+  </div>
+  <p class="text-on-surface-variant">Imported DXF · <span id="dxf-inspector-filename" class="break-all"></span></p>
+  <dl class="grid grid-cols-2 gap-space-xs">
+    <div class="bg-surface-container p-space-xs rounded"><dt class="text-outline">Area</dt><dd id="dxf-area" class="font-mono-metric text-mono-metric text-secondary-fixed"></dd></div>
+    <div class="bg-surface-container p-space-xs rounded"><dt class="text-outline">Vertices</dt><dd id="dxf-vertices" class="font-mono-metric text-mono-metric text-secondary-fixed"></dd></div>
+    <div class="bg-surface-container p-space-xs rounded"><dt class="text-outline">Width</dt><dd id="dxf-width" class="font-mono-metric text-mono-metric text-secondary-fixed"></dd></div>
+    <div class="bg-surface-container p-space-xs rounded"><dt class="text-outline">Height</dt><dd id="dxf-height" class="font-mono-metric text-mono-metric text-secondary-fixed"></dd></div>
+  </dl>
+  <a class="text-secondary" href="workspace.html">Back to workspace</a>
+</section>
+<!-- Selected Part Properties Inspector -->
+<div data-dxf-demo class="bg-surface-container-low p-space-md rounded shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[18px]">straighten</span>
+<span class="font-headline-md text-headline-md uppercase tracking-wider text-on-surface">Part Inspector</span>
+</div>
+<span class="px-1.5 py-0.5 bg-surface-container-high text-secondary-container font-mono-coordinate text-mono-coordinate rounded">DEMO · #B100-01 ACTIVE</span>
+</div>
+<!-- Coordinates & Geometry Matrix -->
+<div class="grid grid-cols-2 gap-space-xs">
+<div class="bg-surface-container p-space-xs rounded flex flex-col">
+<span class="font-mono-coordinate text-mono-coordinate text-outline">POSITION X</span>
+<div class="flex items-center justify-between">
+<span class="font-mono-metric text-mono-metric text-secondary-fixed">412.50</span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">mm</span>
+</div>
+</div>
+<div class="bg-surface-container p-space-xs rounded flex flex-col">
+<span class="font-mono-coordinate text-mono-coordinate text-outline">POSITION Y</span>
+<div class="flex items-center justify-between">
+<span class="font-mono-metric text-mono-metric text-secondary-fixed">180.00</span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">mm</span>
+</div>
+</div>
+<div class="bg-surface-container p-space-xs rounded flex flex-col">
+<span class="font-mono-coordinate text-mono-coordinate text-outline">ROTATION SNAP</span>
+<div class="flex items-center justify-between">
+<span class="font-mono-metric text-mono-metric text-secondary-fixed">180.0°</span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">deg</span>
+</div>
+</div>
+<div class="bg-surface-container p-space-xs rounded flex flex-col">
+<span class="font-mono-coordinate text-mono-coordinate text-outline">CLEARANCE</span>
+<div class="flex items-center justify-between">
+<span class="font-mono-metric text-mono-metric text-secondary-fixed">1.20</span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">mm</span>
+</div>
+</div>
+</div>
+<!-- Kerf & Lead-In Marker Tuning -->
+<div class="flex flex-col gap-space-xs bg-surface-container p-space-sm rounded">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">LEAD-IN &amp; KERF SPEC</span>
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-on-surface">Piercing Strategy</span>
+<span class="text-secondary font-mono-coordinate text-mono-coordinate">Wiggle Lead-In (2.4mm)</span>
+</div>
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-on-surface">Micro-Joint Tabs</span>
+<span class="text-secondary font-mono-coordinate text-mono-coordinate">2 @ 0.8mm</span>
+</div>
+<div class="flex items-center justify-between text-body-sm font-body-sm">
+<span class="text-on-surface">Thermal Separation</span>
+<span class="text-secondary font-mono-coordinate text-mono-coordinate">Auto Delay (0.2s)</span>
+</div>
+</div>
+<!-- Quick Actions for Selection -->
+<div class="flex flex-col gap-space-xs">
+<button class="w-full py-1.5 px-space-sm bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-bold text-body-sm rounded flex items-center justify-between transition-colors">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">content_copy</span>
+<span>Duplicate Part</span>
+</span>
+<span class="font-mono-coordinate text-mono-coordinate text-outline">⌘D</span>
+</button>
+<button class="w-full py-1.5 px-space-sm bg-surface-container-high hover:bg-surface-bright text-on-surface font-body-bold text-body-sm rounded flex items-center justify-between transition-colors">
+<span class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">lock</span>
+<span>Lock Placement Anchor</span>
+</span>
+<span class="font-mono-coordinate text-mono-coordinate text-outline">⌘L</span>
+</button>
+</div>
+</div>
+<!-- Sheet Yield Gauge & Offcut Efficiency Analysis -->
+<div data-dxf-demo class="bg-surface-container-low p-space-md rounded shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary-container text-[18px]">pie_chart</span>
+<span class="font-headline-md text-headline-md uppercase tracking-wider text-on-surface">Stock Yield Engine</span>
+</div>
+<span class="font-mono-coordinate text-mono-coordinate text-secondary-container font-bold">DEMO · OPTIMAL</span>
+</div>
+<!-- Circular Efficiency Visual Gauge -->
+<div class="flex items-center justify-center p-space-sm bg-surface-container rounded relative">
+<div class="relative w-36 h-36 flex items-center justify-center">
+<!-- Inline SVG Gauge Ring -->
+<svg class="w-full h-full transform -rotate-90" viewbox="0 0 100 100">
+<circle class="stroke-surface-container-highest" cx="50" cy="50" fill="none" r="42" stroke-width="7"></circle>
+<circle class="stroke-secondary-container" cx="50" cy="50" fill="none" r="42" stroke-dasharray="263.89" stroke-dashoffset="14.25" stroke-linecap="round" stroke-width="7"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="font-display-hud text-display-hud text-secondary-fixed tracking-tight">94.6<span class="text-body-sm font-mono-coordinate">%</span></span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase mt-0.5">Plate Yield</span>
+</div>
+</div>
+</div>
+<!-- Numerical Stock Breakdown -->
+<div class="flex flex-col gap-space-xs font-mono-coordinate text-mono-coordinate">
+<div class="flex items-center justify-between p-space-xs bg-surface-container rounded">
+<span class="text-on-surface-variant">USABLE OFFCUT AREA</span>
+<span class="text-secondary-fixed font-bold">0.13 m²</span>
+</div>
+<div class="flex items-center justify-between p-space-xs bg-surface-container rounded">
+<span class="text-on-surface-variant">TOTAL CUT LENGTH</span>
+<span class="text-on-surface font-bold">18.40 m</span>
+</div>
+<div class="flex items-center justify-between p-space-xs bg-surface-container rounded">
+<span class="text-on-surface-variant">FINISHED PARTS MASS</span>
+<span class="text-on-surface font-bold">42.85 kg</span>
+</div>
+<div class="flex items-center justify-between p-space-xs bg-surface-container rounded">
+<span class="text-on-surface-variant">SKELETON SCRAP LOSS</span>
+<span class="text-error font-bold">2.44 kg (5.4%)</span>
+</div>
+</div>
+<!-- Solver Call-to-Action Primary Action -->
+<button class="w-full py-space-sm px-space-md bg-primary-container text-on-primary font-headline-md text-headline-md rounded hover:opacity-90 transition-opacity flex items-center justify-center gap-space-xs shadow-md">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+<span>Run Local Optimizer (L)</span>
+</button>
+</div>
+<!-- Remnant Save Strip -->
+<div data-dxf-demo class="bg-surface-container-low p-space-sm rounded shadow-sm flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-body-bold text-body-bold text-on-surface">Auto-Catalog Offcut</span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Store 0.13m² to inventory</span>
+</div>
+<input checked="" class="accent-secondary-container w-4 h-4 cursor-pointer" type="checkbox"/>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Simple micro-interactions for viewport toggles
+  const btnOrtho = document.getElementById('btn-ortho');
+  const btnIsometric = document.getElementById('btn-isometric');
+  const btnKerf = document.getElementById('btn-kerf');
+
+  const buttons = [btnOrtho, btnIsometric, btnKerf];
+
+  function setActive(target) {
+    buttons.forEach(btn => {
+      btn.className = "px-space-sm py-1 text-on-surface-variant hover:text-on-surface font-body-default text-body-sm rounded flex items-center gap-1 transition-colors";
+    });
+    target.className = "px-space-sm py-1 bg-surface-container-high text-secondary-fixed font-body-bold text-body-sm rounded shadow-sm flex items-center gap-1";
+  }
+
+  btnOrtho?.addEventListener('click', () => setActive(btnOrtho));
+  btnIsometric?.addEventListener('click', () => setActive(btnIsometric));
+  btnKerf?.addEventListener('click', () => setActive(btnKerf));
+</script></main></div><footer class="fixed bottom-0 left-0 right-0 h-10 bg-surface-container-lowest z-50 px-gutter flex items-center justify-between border-t border-surface-container shadow-[0_-1px_6px_rgba(0,0,0,0.5)]"><div data-dxf-demo data-dxf-demo-footer class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant"><span class="text-outline">COORDINATES:</span><span class="text-secondary">X: 142.08 mm</span><span class="text-secondary">Y: 88.45 mm</span><span class="text-outline">Z: 1.20 mm</span></div><div class="h-4 w-px bg-surface-container-highest hidden sm:block"></div><div class="hidden sm:flex items-center gap-space-xs font-mono-coordinate text-mono-coordinate"><span class="text-outline">DEMO STOCK YIELD:</span><span class="text-secondary-fixed-dim font-bold">89.42%</span><span class="text-on-surface-variant">[HIGH-DENSITY]</span></div><div class="h-4 w-px bg-surface-container-highest hidden md:block"></div><div class="hidden md:flex items-center gap-space-xs font-mono-coordinate text-mono-coordinate"><span class="text-outline">PIERCE COUNT:</span><span class="text-tertiary font-bold">148 PIERCES</span><span class="text-outline">// CYCLE: 04m 12s</span></div></div><div class="flex items-center gap-space-md font-mono-coordinate text-mono-coordinate text-on-surface-variant"><div class="hidden lg:flex items-center gap-space-sm"><span class="px-1.5 py-0.5 bg-surface-container text-on-surface rounded border border-surface-container-highest">⌘K</span><span>Commands</span><span class="px-1.5 py-0.5 bg-surface-container text-on-surface rounded border border-surface-container-highest">Space</span><span>Pan</span><span class="px-1.5 py-0.5 bg-surface-container text-on-surface rounded border border-surface-container-highest">R</span><span>Rotate 90°</span></div><div class="flex items-center gap-1 text-secondary-container"><span class="material-symbols-outlined text-[13px]">check_circle</span><span class="text-mono-coordinate font-mono-coordinate">READY</span></div></div></footer><script src="workspace.js"></script><script src="pages.js"></script><script src="dxf.js" type="module"></script></body></html>

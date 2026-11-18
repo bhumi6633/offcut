@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head><title>Offcut · Register remnant</title><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="assets/tailwind.js"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"tertiary-fixed-dim":"#ffba38","on-secondary":"#00363d","on-primary-fixed":"#3b0900","tertiary":"#ffba38","outline-variant":"#5b4039","surface-container-highest":"#323538","on-error-container":"#ffdad6","on-surface-variant":"#e4beb4","primary-container":"#ff5722","surface-dim":"#111417","primary":"#ffb5a0","inverse-primary":"#b02f00","surface-container":"#1d2023","error":"#ffb4ab","on-tertiary-fixed":"#281900","surface":"#111417","on-tertiary-container":"#3a2600","tertiary-container":"#c08600","surface-container-low":"#191c1f","inverse-surface":"#e1e2e7","secondary-fixed-dim":"#00daf3","outline":"#ab8980","on-primary":"#5f1500","inverse-on-surface":"#2e3134","background":"#111417","on-secondary-fixed":"#001f24","secondary-fixed":"#9cf0ff","surface-bright":"#37393d","on-primary-fixed-variant":"#862200","surface-variant":"#323538","on-secondary-container":"#00616d","on-error":"#690005","on-primary-container":"#541200","tertiary-fixed":"#ffdeac","surface-tint":"#ffb5a0","on-tertiary-fixed-variant":"#604100","secondary":"#bdf4ff","error-container":"#93000a","primary-fixed":"#ffdbd1","secondary-container":"#00e3fd","on-tertiary":"#432c00","on-background":"#e1e2e7","on-surface":"#e1e2e7","surface-container-high":"#272a2d","on-secondary-fixed-variant":"#004f58","primary-fixed-dim":"#ffb5a0","surface-container-lowest":"#0b0e11"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"space-xs":"4px","gutter":"12px","space-lg":"16px","space-md":"12px","space-xl":"24px","margin":"12px","space-sm":"8px"},"fontFamily":{"mono-coordinate":["JetBrains Mono"],"mono-metric-sm":["JetBrains Mono"],"body-sm":["Inter"],"body-bold":["Inter"],"headline-md":["Space Grotesk"],"headline-lg":["Space Grotesk"],"label-caps":["Space Grotesk"],"display-hud":["JetBrains Mono"],"mono-metric":["JetBrains Mono"],"body-default":["Inter"]},"fontSize":{"mono-coordinate":["10px",{"lineHeight":"12px","letterSpacing":"0.02em","fontWeight":"400"}],"mono-metric-sm":["11px",{"lineHeight":"14px","letterSpacing":"0em","fontWeight":"400"}],"body-sm":["11px",{"lineHeight":"15px","letterSpacing":"0.01em","fontWeight":"400"}],"body-bold":["13px",{"lineHeight":"18px","letterSpacing":"0em","fontWeight":"600"}],"headline-md":["16px",{"lineHeight":"22px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-lg":["22px",{"lineHeight":"28px","letterSpacing":"-0.02em","fontWeight":"600"}],"label-caps":["10px",{"lineHeight":"12px","letterSpacing":"0.08em","fontWeight":"700"}],"display-hud":["28px",{"lineHeight":"32px","letterSpacing":"-0.03em","fontWeight":"600"}],"mono-metric":["13px",{"lineHeight":"16px","letterSpacing":"-0.02em","fontWeight":"500"}],"body-default":["13px",{"lineHeight":"18px","letterSpacing":"0em","fontWeight":"400"}]}}}}</script><link rel="stylesheet" href="assets/symbols.css"><style>header a[data-path="scrap-stock-inventory"]{border-bottom:2px solid #00cbd6;color:#9cf5ff;background:#24292b} @media(max-width:1023px){nav:has([data-path]){display:flex!important;overflow:auto;max-width:100vw}header:has([data-path]){overflow-x:auto}}</style><link rel="stylesheet" href="pages.css"></head><body data-page-group="stock" data-page-view="register" class="bg-surface-container-lowest text-on-surface antialiased select-none"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.5)]"><div class="h-14 w-full px-gutter flex items-center justify-between"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><span class="flex items-center justify-center w-7 h-7 bg-surface-container-high rounded text-secondary-container font-mono-metric text-mono-metric font-bold">◧</span><div class="flex flex-col"><div class="flex items-center gap-space-xs"><span class="font-headline-md text-headline-md tracking-wider text-on-surface uppercase">OFFCUT</span><span class="px-1.5 py-0.5 bg-surface-container text-secondary text-mono-coordinate font-mono-coordinate rounded border border-surface-container-highest">CAD-CAM V4.2</span></div><span class="font-label-caps text-label-caps text-on-surface-variant uppercase hidden xl:inline">Automated Sheet-Metal Nesting Engine</span></div></div><div class="h-6 w-px bg-surface-container-highest hidden md:block"></div><div class="hidden lg:flex items-center gap-space-sm px-space-sm py-1 bg-surface-container-low rounded border border-surface-container-highest"><span class="w-2 h-2 rounded-full bg-secondary-container animate-pulse"></span><span class="font-mono-coordinate text-mono-coordinate text-on-surface tracking-wider uppercase">SOLVER KERNEL ONLINE <span class="text-outline">//</span> JOB: 400×200 mm Mild Steel</span></div></div><nav class="flex items-center gap-space-xs" data-active-classes="bg-surface-container-high text-secondary border-b-2 border-secondary-container font-body-bold"><a class="px-space-md py-2 font-body-default text-body-default text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors rounded" data-path="cad-nesting" href="workspace.html">CAD Nesting</a><a class="px-space-md py-2 font-body-default text-body-default text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors rounded" data-path="solver-optimization" href="solver.html">Solver &amp; Optimization</a><a class="px-space-md py-2 font-body-default text-body-default text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors rounded" data-path="cnc-toolpath-g-code" href="toolpath.html">CNC Toolpath &amp; G-Code</a><a class="px-space-md py-2 font-body-default text-body-default text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors rounded" data-path="scrap-stock-inventory" href="stock.html">Scrap &amp; Stock Inventory</a></nav><div class="flex items-center gap-space-md"><button class="hidden sm:flex items-center gap-space-xs px-space-md py-1.5 bg-primary-container text-on-primary font-headline-md text-body-bold rounded hover:opacity-90 transition-opacity"><span class="material-symbols-outlined text-[16px]">terminal</span><span>Quick Export G-Code</span></button><button class="hidden md:flex items-center gap-space-xs px-space-sm py-1.5 bg-surface-container text-secondary text-mono-metric-sm font-mono-metric-sm rounded hover:bg-surface-container-high hover:text-on-surface transition-colors border border-surface-container-highest"><span class="material-symbols-outlined text-[15px]">tune</span><span>System Status</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><aside class="fixed left-0 top-14 bottom-10 w-12 bg-surface-container-lowest z-40 flex flex-col items-center py-space-sm justify-between shadow-[1px_0_4px_rgba(0,0,0,0.4)]"><div class="flex flex-col items-center gap-space-xs w-full"><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-secondary transition-colors" title="Select tool"><span class="material-symbols-outlined text-[18px]">near_me</span></button><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-secondary transition-colors" title="Sheet Clamps"><span class="material-symbols-outlined text-[18px]">crop</span></button><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-secondary transition-colors" title="Kerf &amp; Lead-in"><span class="material-symbols-outlined text-[18px]">radar</span></button><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-secondary transition-colors" title="Cut Sequence"><span class="material-symbols-outlined text-[18px]">conversion_path</span></button><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-secondary transition-colors" title="Dimension Annotations"><span class="material-symbols-outlined text-[18px]">straighten</span></button></div><div class="flex flex-col items-center gap-space-xs w-full"><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" title="Canvas Settings"><span class="material-symbols-outlined text-[18px]">settings</span></button><button class="w-9 h-9 flex items-center justify-center rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" title="Terminal logs"><span class="material-symbols-outlined text-[18px]">code</span></button></div></aside><div class="pl-12"><main class="relative pt-14 pb-10 bg-surface-container-lowest min-h-screen"><nav class="offcut-subnav bg-surface-container-low font-body-default text-body-default" aria-label="Section pages"><a class="px-space-md py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface" href="stock.html">Stock library</a><a class="px-space-md py-2 rounded bg-surface-container-high text-secondary border-b-2 border-secondary-container font-body-bold" href="stock-register.html" aria-current="page">Register remnant</a><a class="px-space-md py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface" href="stock-reports.html">Savings & reports</a></nav><div class="flex flex-col w-full">
+<!-- Top KPI & Operational Telemetry Grid --><section class="p-gutter pb-0" data-page-panels="reports" data-page-hidden>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-space-sm">
+<!-- Metric 1: Value Retained -->
+<div class="bg-surface-container-low p-space-md rounded shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps text-outline tracking-wider uppercase">Retained Asset Value</span>
+<span class="material-symbols-outlined text-secondary text-[16px]">account_balance_wallet</span>
+</div>
+<div class="mt-space-sm flex items-baseline gap-space-xs">
+<span class="font-display-hud text-display-hud text-secondary-container tracking-tight">$14,290</span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">USD NET</span>
+</div>
+<div class="mt-space-xs flex items-center justify-between font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>+14.8% vs last cycle</span>
+<span class="text-tertiary">3,842 kg Mass</span>
+</div>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-secondary-container/30"></div>
+</div>
+<!-- Metric 2: Cataloged Plates -->
+<div class="bg-surface-container-low p-space-md rounded shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps text-outline tracking-wider uppercase">Active Remnant Sheets</span>
+<span class="material-symbols-outlined text-tertiary text-[16px]">layers</span>
+</div>
+<div class="mt-space-sm flex items-baseline gap-space-xs">
+<span class="font-display-hud text-display-hud text-on-surface tracking-tight">34</span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">PLATES STORED</span>
+</div>
+<div class="mt-space-xs flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate">
+<span class="text-secondary">SS304: 12</span>
+<span class="text-primary">MS: 16</span>
+<span class="text-tertiary">AL6061: 6</span>
+</div>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-tertiary/30"></div>
+</div>
+<!-- Metric 3: Recovery Rate -->
+<div class="bg-surface-container-low p-space-md rounded shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps text-outline tracking-wider uppercase">Scrap Recovery Rate</span>
+<span class="material-symbols-outlined text-secondary-container text-[16px]">recycling</span>
+</div>
+<div class="mt-space-sm flex items-baseline gap-space-xs">
+<span class="font-display-hud text-display-hud text-secondary-fixed-dim tracking-tight">88.4%</span>
+<span class="font-mono-coordinate text-mono-coordinate text-secondary-container">EFFICIENCY</span>
+</div>
+<div class="mt-space-xs w-full bg-surface-container-highest h-1 rounded overflow-hidden">
+<div class="bg-secondary-container h-full w-[88.4%]"></div>
+</div>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-secondary-fixed-dim/30"></div>
+</div>
+<!-- Metric 4: Nest Ingestion Buffer -->
+<div class="bg-surface-container-low p-space-md rounded shadow-sm relative overflow-hidden flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps text-outline tracking-wider uppercase">Laser Bay Feed Rate</span>
+<span class="material-symbols-outlined text-primary-container text-[16px]">precision_manufacturing</span>
+</div>
+<div class="mt-space-sm flex items-baseline gap-space-xs">
+<span class="font-display-hud text-display-hud text-primary tracking-tight">04.2<span class="font-mono-metric text-mono-metric"> hr</span></span>
+<span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">AVERAGE RESIDENCE</span>
+</div>
+<div class="mt-space-xs flex items-center justify-between font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>Target: &lt; 8.0 hr</span>
+<span class="text-secondary font-bold">OPTIMAL</span>
+</div>
+<div class="absolute bottom-0 left-0 right-0 h-0.5 bg-primary-container/40"></div>
+</div>
+</div>
+</section>
+<!-- Filter Console & Spatial Query Bar --><section class="p-gutter" data-page-panels="library" data-page-hidden>
+<div class="bg-surface-container p-space-sm rounded flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex flex-wrap items-center gap-space-sm flex-1 min-w-[280px]">
+<!-- Search Plate ID -->
+<div class="relative flex-1 min-w-[180px] max-w-xs">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-outline text-[16px]">qr_code_scanner</span>
+<input class="w-full bg-surface-container-lowest text-on-surface font-mono-coordinate text-mono-coordinate pl-8 pr-2.5 py-1.5 rounded outline-none placeholder:text-outline-variant focus:bg-surface-container-high transition-colors" placeholder="Scan Barcode / Plate ID / Heat #..." type="text"/>
+</div>
+<!-- Material Filter -->
+<div class="flex items-center bg-surface-container-lowest rounded px-2 py-1">
+<span class="font-label-caps text-label-caps text-outline mr-1.5">MAT:</span>
+<select class="bg-transparent text-secondary font-mono-coordinate text-mono-coordinate outline-none cursor-pointer">
+<option class="bg-surface-container">All Grades (34)</option>
+<option class="bg-surface-container">Mild Steel A36/1018</option>
+<option class="bg-surface-container">Stainless 304 / 316L</option>
+<option class="bg-surface-container">Aluminum 6061-T6 / 5052</option>
+</select>
+</div>
+<!-- Thickness Filter -->
+<div class="flex items-center bg-surface-container-lowest rounded px-2 py-1">
+<span class="font-label-caps text-label-caps text-outline mr-1.5">THK:</span>
+<div class="flex items-center gap-1 font-mono-coordinate text-mono-coordinate">
+<button class="px-1.5 py-0.5 rounded bg-surface-container-high text-secondary">ALL</button>
+<button class="px-1.5 py-0.5 rounded hover:bg-surface-container-high text-on-surface-variant">1.5mm</button>
+<button class="px-1.5 py-0.5 rounded hover:bg-surface-container-high text-on-surface-variant">2.0mm</button>
+<button class="px-1.5 py-0.5 rounded hover:bg-surface-container-high text-on-surface-variant">3.0mm</button>
+<button class="px-1.5 py-0.5 rounded hover:bg-surface-container-high text-on-surface-variant">5.0mm</button>
+</div>
+</div>
+<!-- Location Bay -->
+<div class="flex items-center bg-surface-container-lowest rounded px-2 py-1">
+<span class="font-label-caps text-label-caps text-outline mr-1.5">RACK:</span>
+<select class="bg-transparent text-on-surface font-mono-coordinate text-mono-coordinate outline-none cursor-pointer">
+<option class="bg-surface-container">All Racks (A-D)</option>
+<option class="bg-surface-container">Rack A-01..08 (Heavy Stainless)</option>
+<option class="bg-surface-container">Rack B-01..12 (Sheet Aluminum)</option>
+<option class="bg-surface-container">Rack C-01..16 (Structural MS)</option>
+</select>
+</div>
+<!-- Minimum Usable Envelope Toggle -->
+<div class="hidden xl:flex items-center bg-surface-container-lowest rounded px-2 py-1 gap-2">
+<span class="font-label-caps text-label-caps text-outline">MIN AREA:</span>
+<input class="w-16 accent-secondary-container cursor-pointer" max="90" min="10" type="range" value="40"/>
+<span class="font-mono-coordinate text-mono-coordinate text-secondary">&gt; 0.40 m²</span>
+</div>
+</div>
+<!-- Action Cluster -->
+<div class="flex items-center gap-space-xs">
+<button class="flex items-center gap-space-xs px-space-md py-1.5 bg-primary-container text-on-primary font-headline-md text-body-bold rounded hover:opacity-90 transition-opacity" id="btn-open-scanner">
+<span class="material-symbols-outlined text-[16px]">photo_camera</span>
+<span>Optical Remnant Ingest</span>
+</button>
+<button class="p-1.5 bg-surface-container-highest text-secondary rounded hover:bg-surface-bright transition-colors" title="Export Remnant Manifest (CSV/DXF)">
+<span class="material-symbols-outlined text-[18px]">download</span>
+</button>
+<button class="p-1.5 bg-surface-container-highest text-on-surface-variant rounded hover:bg-surface-bright transition-colors" title="Print Storage Labels">
+<span class="material-symbols-outlined text-[18px]">print</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Main Remnant Grid & Digital Twin Workstation --><section class="p-gutter pt-0 grid grid-cols-1 lg:grid-cols-12 gap-gutter" data-page-panels="library register">
+<!-- Remnant Cards Grid (8 cols on desktop) --><div class="lg:col-span-8 flex flex-col gap-space-md" data-page-panels="library" data-page-hidden>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs font-mono-coordinate text-mono-coordinate">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span class="text-on-surface uppercase tracking-wider font-bold">Physical Remnant Inventory</span>
+<span class="text-outline">//</span>
+<span class="text-on-surface-variant">Showing 3 prioritized geometry offcuts</span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-mono-coordinate text-mono-coordinate">
+<span>SORT: USABLE AREA % DESC</span>
+<span class="material-symbols-outlined text-[14px]">unfold_more</span>
+</div>
+</div>
+<!-- Plate Card 1: Mild Steel MS-2041 (L-Shaped Profile) -->
+<div class="bg-surface-container-low rounded p-space-md shadow-md flex flex-col gap-space-md hover:bg-surface-container transition-colors">
+<div class="flex flex-wrap items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-md">
+<!-- Mini QR Indicator -->
+<div class="w-10 h-10 bg-surface-container-lowest p-1 rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary-container text-[28px]">qr_code_2</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-md text-headline-md text-on-surface tracking-wider font-bold">PLATE #MS-2041</span>
+<span class="px-1.5 py-0.5 bg-secondary-container/20 text-secondary-container font-mono-coordinate text-mono-coordinate rounded uppercase">Ready to Nest</span>
+</div>
+<div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>MAT: Mild Steel (A36) 2.0mm</span>
+<span>•</span>
+<span class="text-secondary">RACK: C-02 [Slot 4]</span>
+<span>•</span>
+<span>HEAT: #H-9881A</span>
+</div>
+</div>
+</div>
+<div class="text-right flex flex-col">
+<div class="font-mono-metric text-mono-metric text-secondary font-bold">1400 × 650 mm Envelope</div>
+<div class="font-mono-coordinate text-mono-coordinate text-outline">Area: 0.91 m² (72.4% Usable Stock)</div>
+</div>
+</div>
+<!-- 2D Polygonal Visualizer & Remnant Vector CAD preview -->
+<div class="relative w-full h-44 bg-surface-container-lowest rounded overflow-hidden p-2 flex items-center justify-center">
+<!-- Machine Reticle Grid Lines -->
+<svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern height="20" id="grid-pattern-1" patternunits="userSpaceOnUse" width="20">
+<path d="M 20 0 L 0 0 0 20" fill="none" stroke="#ab8980" stroke-width="0.5"></path>
+</pattern>
+</defs>
+<rect fill="url(#grid-pattern-1)" height="100%" width="100%"></rect>
+</svg>
+<!-- SVG Polygon Geometry for MS-2041 (L-cut offcut remnant) -->
+<svg class="w-full h-full" preserveaspectratio="xMidYMid meet" viewbox="0 0 700 200">
+<!-- Full Raw Bounding Plate Boundary (Ghosted) -->
+<rect fill="none" height="160" stroke="#323538" stroke-dasharray="4 4" stroke-width="1.5" width="660" x="20" y="20"></rect>
+<text fill="#ab8980" font-family="JetBrains Mono" font-size="10" x="25" y="16">RAW PARENT ENVELOPE: 1600 × 800 mm</text>
+<!-- Scrapped/Dropped Slugs Hatching Area -->
+<path d="M 280,20 L 680,20 L 680,100 L 280,100 Z" fill="#1d2023" opacity="0.8"></path>
+<line stroke="#5b4039" stroke-dasharray="2 4" stroke-width="1" x1="280" x2="680" y1="20" y2="100"></line>
+<line stroke="#5b4039" stroke-dasharray="2 4" stroke-width="1" x1="280" x2="680" y1="100" y2="20"></line>
+<text fill="#5b4039" font-family="JetBrains Mono" font-size="11" text-anchor="middle" x="440" y="65">BURNED SKELETON (SLUG DROPPED)</text>
+<!-- Actual Usable Remnant Boundary (Polygon L-Shape) -->
+<polygon fill="#191c1f" points="20,20 280,20 280,100 680,100 680,180 20,180" stroke="#00e3fd" stroke-width="2"></polygon>
+<!-- Usable Stock Hatching Pattern -->
+<pattern height="12" id="hatch-cyan" patterntransform="rotate(45 0 0)" patternunits="userSpaceOnUse" width="12">
+<line opacity="0.15" stroke="#00e3fd" stroke-width="1" x1="0" x2="0" y1="0" y2="12"></line>
+</pattern>
+<polygon fill="url(#hatch-cyan)" points="20,20 280,20 280,100 680,100 680,180 20,180"></polygon>
+<!-- Dimension callouts -->
+<line stroke="#00daf3" stroke-width="1" x1="20" x2="680" y1="190" y2="190"></line>
+<circle cx="20" cy="190" fill="#00daf3" r="2"></circle>
+<circle cx="680" cy="190" fill="#00daf3" r="2"></circle>
+<text fill="#00daf3" font-family="JetBrains Mono" font-size="10" text-anchor="middle" x="350" y="198">1400.00 mm Usable Length</text>
+<line stroke="#00daf3" stroke-width="1" x1="10" x2="10" y1="20" y2="180"></line>
+<circle cx="10" cy="20" fill="#00daf3" r="2"></circle>
+<circle cx="10" cy="180" fill="#00daf3" r="2"></circle>
+<text fill="#00daf3" font-family="JetBrains Mono" font-size="10" text-anchor="end" transform="rotate(-90 8 105)" x="8" y="105">650 mm</text>
+<!-- Laser Cuthead Origin Reticle -->
+<circle cx="20" cy="20" fill="none" r="7" stroke="#ff5722" stroke-width="1.5"></circle>
+<line stroke="#ff5722" stroke-width="1.5" x1="10" x2="30" y1="20" y2="20"></line>
+<line stroke="#ff5722" stroke-width="1.5" x1="20" x2="20" y1="10" y2="30"></line>
+<text fill="#ffb5a0" font-family="JetBrains Mono" font-size="9" x="32" y="32">NEST ZERO [0,0]</text>
+</svg>
+<!-- Floating Inspection Badge -->
+<div class="absolute top-2 right-2 flex items-center gap-space-xs px-space-xs py-0.5 bg-surface-container-high/90 backdrop-blur rounded font-mono-coordinate text-mono-coordinate text-secondary">
+<span class="material-symbols-outlined text-[12px]">verified</span>
+<span>POLYGON VERIFIED (6 NODES)</span>
+</div>
+</div>
+<!-- Plate Footprint Metadata & Control Deck -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-lg font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<div><span class="text-outline">SLUGS DROPPED:</span> <span class="text-on-surface">1 Large Window</span></div>
+<div><span class="text-outline">GRAIN DIRECTION:</span> <span class="text-secondary">Longitudinal (X)</span></div>
+<div><span class="text-outline">SCRAP VALUE:</span> <span class="text-tertiary">$114.80 USD</span></div>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-md py-1 bg-surface-container-highest text-on-surface text-mono-metric-sm font-mono-metric-sm rounded hover:bg-surface-bright transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">barcode</span>
+<span>Label</span>
+</button>
+<button class="px-space-md py-1 bg-surface-container-highest text-error text-mono-metric-sm font-mono-metric-sm rounded hover:bg-error-container hover:text-on-error-container transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">delete_sweep</span>
+<span>Retire to Scrap</span>
+</button>
+<button class="px-space-md py-1 bg-primary-container text-on-primary text-mono-metric-sm font-mono-metric-sm rounded hover:opacity-90 transition-opacity flex items-center gap-1 font-bold">
+<span class="material-symbols-outlined text-[14px]">file_upload</span>
+<span>Load to Nest Bed</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Plate Card 2: Stainless Steel SS-1088 (Windowed Remnant) -->
+<div class="bg-surface-container-low rounded p-space-md shadow-md flex flex-col gap-space-md hover:bg-surface-container transition-colors">
+<div class="flex flex-wrap items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 bg-surface-container-lowest p-1 rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-tertiary text-[28px]">qr_code_2</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-md text-headline-md text-on-surface tracking-wider font-bold">PLATE #SS-1088</span>
+<span class="px-1.5 py-0.5 bg-tertiary-container/30 text-tertiary font-mono-coordinate text-mono-coordinate rounded uppercase">Reserved: JOB-4030</span>
+</div>
+<div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>MAT: Stainless Steel 304 3.0mm</span>
+<span>•</span>
+<span class="text-secondary">RACK: A-01 [Slot 1]</span>
+<span>•</span>
+<span>HEAT: #SS-3309</span>
+</div>
+</div>
+</div>
+<div class="text-right flex flex-col">
+<div class="font-mono-metric text-mono-metric text-tertiary font-bold">820 × 900 mm Usable Frame</div>
+<div class="font-mono-coordinate text-mono-coordinate text-outline">Area: 0.74 m² (58.2% Usable Stock)</div>
+</div>
+</div>
+<!-- 2D Polygonal Visualizer for SS-1088 (Windowed Cutout) -->
+<div class="relative w-full h-44 bg-surface-container-lowest rounded overflow-hidden p-2 flex items-center justify-center">
+<svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+<pattern height="20" id="grid-pattern-2" patternunits="userSpaceOnUse" width="20">
+<path d="M 20 0 L 0 0 0 20" fill="none" stroke="#ab8980" stroke-width="0.5"></path>
+</pattern>
+<rect fill="url(#grid-pattern-2)" height="100%" width="100%"></rect>
+</svg>
+<svg class="w-full h-full" preserveaspectratio="xMidYMid meet" viewbox="0 0 700 200">
+<!-- Remnant with center internal voids -->
+<path d="M 120,20 L 580,20 L 580,180 L 120,180 Z M 220,50 L 480,50 L 480,150 L 220,150 Z" fill="#191c1f" fill-rule="evenodd" stroke="#ffba38" stroke-width="2"></path>
+<!-- Pattern fill on usable stock ring -->
+<pattern height="12" id="hatch-amber" patterntransform="rotate(45 0 0)" patternunits="userSpaceOnUse" width="12">
+<line opacity="0.2" stroke="#ffba38" stroke-width="1" x1="0" x2="0" y1="0" y2="12"></line>
+</pattern>
+<path d="M 120,20 L 580,20 L 580,180 L 120,180 Z M 220,50 L 480,50 L 480,150 L 220,150 Z" fill="url(#hatch-amber)" fill-rule="evenodd"></path>
+<!-- Dropped Inner Part Void Annotation -->
+<text fill="#ab8980" font-family="JetBrains Mono" font-size="11" text-anchor="middle" x="350" y="105">INTERNAL DROP VOID (EXHAUSTED)</text>
+<!-- Coordinate tags -->
+<line stroke="#ffba38" stroke-width="1" x1="120" x2="580" y1="190" y2="190"></line>
+<text fill="#ffba38" font-family="JetBrains Mono" font-size="10" text-anchor="middle" x="350" y="198">820.00 mm Usable Width</text>
+<!-- Cuthead Origin -->
+<circle cx="120" cy="20" fill="none" r="6" stroke="#ff5722" stroke-width="1.5"></circle>
+<text fill="#ffb5a0" font-family="JetBrains Mono" font-size="9" x="132" y="32">[0,0] G54 DATUM</text>
+</svg>
+<div class="absolute top-2 right-2 flex items-center gap-space-xs px-space-xs py-0.5 bg-surface-container-high/90 backdrop-blur rounded font-mono-coordinate text-mono-coordinate text-tertiary">
+<span class="material-symbols-outlined text-[12px]">lock</span>
+<span>DISPATCH LOCK: OPERATOR #8</span>
+</div>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-lg font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<div><span class="text-outline">LOCK JOB:</span> <span class="text-secondary font-bold">JOB-4030-FLANGE-NEST</span></div>
+<div><span class="text-outline">CUTTER COMP:</span> <span class="text-on-surface">Kerf 0.22mm</span></div>
+<div><span class="text-outline">SCRAP VALUE:</span> <span class="text-tertiary">$348.50 USD</span></div>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-md py-1 bg-surface-container-highest text-on-surface text-mono-metric-sm font-mono-metric-sm rounded hover:bg-surface-bright transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">barcode</span>
+<span>Label</span>
+</button>
+<button class="px-space-md py-1 bg-surface-container-highest text-on-surface-variant text-mono-metric-sm font-mono-metric-sm rounded hover:bg-surface-bright transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">lock_open</span>
+<span>Release Lock</span>
+</button>
+<button class="px-space-md py-1 bg-secondary text-on-secondary text-mono-metric-sm font-mono-metric-sm rounded hover:bg-secondary-container transition-colors flex items-center gap-1 font-bold">
+<span class="material-symbols-outlined text-[14px]">play_arrow</span>
+<span>Deploy to Bay 1</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Plate Card 3: Aluminum 5052 AL-3092 (Long Edge Trim Strip) -->
+<div class="bg-surface-container-low rounded p-space-md shadow-md flex flex-col gap-space-md hover:bg-surface-container transition-colors">
+<div class="flex flex-wrap items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-md">
+<div class="w-10 h-10 bg-surface-container-lowest p-1 rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary text-[28px]">qr_code_2</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-md text-headline-md text-on-surface tracking-wider font-bold">PLATE #AL-3092</span>
+<span class="px-1.5 py-0.5 bg-surface-container-highest text-secondary-fixed font-mono-coordinate text-mono-coordinate rounded uppercase">Available</span>
+</div>
+<div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<span>MAT: Aluminum 5052-H32 1.5mm</span>
+<span>•</span>
+<span class="text-secondary">RACK: B-04 [Slot 8]</span>
+<span>•</span>
+<span>HEAT: #AL-7718</span>
+</div>
+</div>
+</div>
+<div class="text-right flex flex-col">
+<div class="font-mono-metric text-mono-metric text-secondary-container font-bold">1800 × 400 mm Strip</div>
+<div class="font-mono-coordinate text-mono-coordinate text-outline">Area: 0.72 m² (89.1% Usable Stock)</div>
+</div>
+</div>
+<!-- 2D Visualizer for Strip Remnant -->
+<div class="relative w-full h-36 bg-surface-container-lowest rounded overflow-hidden p-2 flex items-center justify-center">
+<svg class="absolute inset-0 w-full h-full opacity-20 pointer-events-none" xmlns="http://www.w3.org/2000/svg">
+<pattern height="20" id="grid-pattern-3" patternunits="userSpaceOnUse" width="20">
+<path d="M 20 0 L 0 0 0 20" fill="none" stroke="#ab8980" stroke-width="0.5"></path>
+</pattern>
+<rect fill="url(#grid-pattern-3)" height="100%" width="100%"></rect>
+</svg>
+<svg class="w-full h-full" preserveaspectratio="xMidYMid meet" viewbox="0 0 700 160">
+<!-- Long strip geometry with diagonal end trim -->
+<polygon fill="#191c1f" points="40,30 660,30 620,130 40,130" stroke="#00daf3" stroke-width="2"></polygon>
+<pattern height="10" id="hatch-strip" patterntransform="rotate(45 0 0)" patternunits="userSpaceOnUse" width="10">
+<line opacity="0.18" stroke="#00daf3" stroke-width="1" x1="0" x2="0" y1="0" y2="10"></line>
+</pattern>
+<polygon fill="url(#hatch-strip)" points="40,30 660,30 620,130 40,130"></polygon>
+<text fill="#00daf3" font-family="JetBrains Mono" font-size="11" text-anchor="middle" x="350" y="85">LONGITUDINAL BRACKET STOCK // EXCELLENT GRAIN</text>
+<line stroke="#00daf3" stroke-width="1" x1="40" x2="620" y1="145" y2="145"></line>
+<text fill="#00daf3" font-family="JetBrains Mono" font-size="10" text-anchor="middle" x="330" y="155">1800.00 mm Usable Base Length</text>
+</svg>
+</div>
+<div class="flex flex-wrap items-center justify-between gap-space-sm pt-space-xs">
+<div class="flex items-center gap-space-lg font-mono-coordinate text-mono-coordinate text-on-surface-variant">
+<div><span class="text-outline">IDEAL FOR:</span> <span class="text-on-surface">Small Brackets / Gussets</span></div>
+<div><span class="text-outline">SURFACE:</span> <span class="text-secondary">Clean / Film-Protected</span></div>
+<div><span class="text-outline">SCRAP VALUE:</span> <span class="text-tertiary">$86.20 USD</span></div>
+</div>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-md py-1 bg-surface-container-highest text-on-surface text-mono-metric-sm font-mono-metric-sm rounded hover:bg-surface-bright transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">barcode</span>
+<span>Label</span>
+</button>
+<button class="px-space-md py-1 bg-surface-container-highest text-error text-mono-metric-sm font-mono-metric-sm rounded hover:bg-error-container hover:text-on-error-container transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">delete_sweep</span>
+<span>Scrap</span>
+</button>
+<button class="px-space-md py-1 bg-primary-container text-on-primary text-mono-metric-sm font-mono-metric-sm rounded hover:opacity-90 transition-opacity flex items-center gap-1 font-bold">
+<span class="material-symbols-outlined text-[14px]">file_upload</span>
+<span>Load to Nest Bed</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Optical Scanner & Bounding Editor (4 cols on desktop) --><div class="lg:col-span-4 flex flex-col gap-space-md" data-page-panels="register">
+<!-- Optical Remnant Ingestion Terminal Panel -->
+<div class="bg-surface-container-low rounded p-space-md shadow-md flex flex-col gap-space-md" id="ingest-drawer">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-2.5 rounded-full bg-primary-container animate-pulse"></span>
+<span class="font-headline-md text-headline-md text-on-surface tracking-wider uppercase font-bold">Overhead Scanner</span>
+</div>
+<span class="px-1.5 py-0.5 bg-surface-container-highest text-secondary text-mono-coordinate font-mono-coordinate rounded">BAY 2 CAM ONLINE</span>
+</div>
+<!-- Camera Viewport / Ingestion Preview -->
+<div class="relative w-full h-52 bg-surface-container-lowest rounded overflow-hidden flex items-center justify-center">
+<!-- Industrial Workshop Remnant Background Placeholder -->
+<div class="bg-cover bg-center absolute inset-0 opacity-40" data-alt="High-resolution industrial overhead camera feed of a laser cutting metal bed with an irregular steel remnant plate on slatted support bars, illuminated by high-contrast shop LED lighting with laser orange calibration marks." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuAtOs8iT4G59v6iFf6nRBsUybXw4oJvKe64jK38Mdb5uEtE0PHqffOldnAz8x712WA8ZPsKFBMma65zqQHxW9X2RzO2ItWwFIofNY3Ttk7pxc-PVjsQmrTthTdlz9wHDbSoS5eSvdrpXLZb3d6UnfNK9TiJNnKoQY5BlfwZoWPqpW3IjtBFmrvPU4zrht_xqYI6yQVSNKIPTyhyW8MgI1N4imeGQNe4MkFHcux5DXeg')"></div>
+<!-- Digital Bounding Mesh HUD Overlay -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" viewbox="0 0 320 200">
+<!-- Calibrated bed reference markers -->
+<circle cx="20" cy="20" fill="#ff5722" r="3"></circle>
+<circle cx="300" cy="20" fill="#ff5722" r="3"></circle>
+<circle cx="300" cy="180" fill="#ff5722" r="3"></circle>
+<circle cx="20" cy="180" fill="#ff5722" r="3"></circle>
+<!-- Detected Plate Contour Vectors -->
+<polygon fill="#00daf3" fill-opacity="0.15" points="40,35 240,40 280,120 180,130 170,165 40,165" stroke="#00daf3" stroke-dasharray="3 3" stroke-width="1.5"></polygon>
+<!-- Active draggable vertex handles -->
+<circle class="cursor-pointer pointer-events-auto" cx="40" cy="35" fill="#00e3fd" r="4" stroke="#0b0e11" stroke-width="1.5"></circle>
+<circle class="cursor-pointer pointer-events-auto" cx="240" cy="40" fill="#00e3fd" r="4" stroke="#0b0e11" stroke-width="1.5"></circle>
+<circle class="cursor-pointer pointer-events-auto" cx="280" cy="120" fill="#00e3fd" r="4" stroke="#0b0e11" stroke-width="1.5"></circle>
+<circle class="cursor-pointer pointer-events-auto" cx="180" cy="130" fill="#ff5722" r="4" stroke="#0b0e11" stroke-width="1.5"></circle>
+<circle class="cursor-pointer pointer-events-auto" cx="170" cy="165" fill="#00e3fd" r="4" stroke="#0b0e11" stroke-width="1.5"></circle>
+<circle class="cursor-pointer pointer-events-auto" cx="40" cy="165" fill="#00e3fd" r="4" stroke="#0b0e11" stroke-width="1.5"></circle>
+<!-- Focal Crosshair -->
+<line stroke="#ff5722" stroke-width="1" x1="160" x2="160" y1="90" y2="110"></line>
+<line stroke="#ff5722" stroke-width="1" x1="150" x2="170" y1="100" y2="100"></line>
+</svg>
+<div class="absolute bottom-2 left-2 px-space-xs py-0.5 bg-surface-container-high/90 backdrop-blur rounded font-mono-coordinate text-mono-coordinate text-secondary-container">
+            CONTOUR: 6 VERTICES DETECTED (±0.4mm)
+          </div>
+<div class="absolute top-2 right-2 flex gap-1">
+<button class="p-1 bg-surface-container-high/90 text-on-surface rounded hover:bg-surface-bright" title="Trigger Recalibration">
+<span class="material-symbols-outlined text-[14px]">refresh</span>
+</button>
+<button class="p-1 bg-surface-container-high/90 text-secondary rounded hover:bg-surface-bright" title="Full Screen Mesh Edit">
+<span class="material-symbols-outlined text-[14px]">fullscreen</span>
+</button>
+</div>
+</div>
+<!-- Ingestion Form Fields -->
+<div class="space-y-space-xs font-mono-coordinate text-mono-coordinate">
+<div class="grid grid-cols-2 gap-space-xs">
+<div>
+<label class="text-outline block mb-0.5">NEW PLATE ID</label>
+<input class="w-full bg-surface-container-lowest text-on-surface px-2 py-1 rounded outline-none font-mono-metric text-mono-metric" type="text" value="PLATE #MS-2042"/>
+</div>
+<div>
+<label class="text-outline block mb-0.5">MATERIAL GRADE</label>
+<select class="w-full bg-surface-container-lowest text-secondary px-2 py-1 rounded outline-none cursor-pointer">
+<option>Mild Steel A36</option>
+<option>SS 304 2B Finish</option>
+<option>Aluminum 6061-T6</option>
+</select>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-space-xs">
+<div>
+<label class="text-outline block mb-0.5">THICKNESS</label>
+<div class="relative">
+<input class="w-full bg-surface-container-lowest text-on-surface px-2 py-1 rounded outline-none" type="text" value="3.0"/>
+<span class="absolute right-2 top-1 text-outline">mm</span>
+</div>
+</div>
+<div>
+<label class="text-outline block mb-0.5">TARGET RACK</label>
+<input class="w-full bg-surface-container-lowest text-on-surface px-2 py-1 rounded outline-none" type="text" value="Rack C-05"/>
+</div>
+<div>
+<label class="text-outline block mb-0.5">EST. WEIGHT</label>
+<div class="relative">
+<input class="w-full bg-surface-container-lowest text-tertiary px-2 py-1 rounded outline-none" type="text" value="48.2"/>
+<span class="absolute right-2 top-1 text-outline">kg</span>
+</div>
+</div>
+</div>
+<!-- Bounding Polygon Tolerance Selector -->
+<div class="pt-space-xs">
+<div class="flex items-center justify-between text-on-surface-variant mb-1">
+<span>BOUNDING MARGIN / KERF OFFSET:</span>
+<span class="text-secondary font-bold">5.0 mm</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="text-outline">TIGHT (2mm)</span>
+<input class="w-full accent-primary cursor-pointer" max="15" min="2" type="range" value="5"/>
+<span class="text-outline">SAFE (15mm)</span>
+</div>
+</div>
+</div>
+<!-- Ingest Execution Button -->
+<button class="w-full py-2 bg-secondary text-on-secondary font-headline-md text-body-bold rounded hover:bg-secondary-container transition-colors flex items-center justify-center gap-space-xs uppercase tracking-wider font-bold">
+<span class="material-symbols-outlined text-[16px]">save</span>
+<span>Commit Remnant to Catalog &amp; Print QR</span>
+</button>
+</div>
+<!-- Quick Warehouse Rack Visualizer -->
+<div class="bg-surface-container-low rounded p-space-md shadow-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-caps text-label-caps text-outline uppercase tracking-wider">Physical Storage Map</span>
+<span class="font-mono-coordinate text-mono-coordinate text-secondary">BUILDING 4 • SECTOR G</span>
+</div>
+<div class="grid grid-cols-4 gap-1 py-1 font-mono-coordinate text-mono-coordinate text-center">
+<div class="bg-surface-container-highest p-2 rounded text-on-surface hover:bg-surface-bright transition-colors cursor-pointer">
+<div class="font-bold text-secondary">RACK A</div>
+<div class="text-[10px] text-outline">8 / 10 Shelves</div>
+<div class="text-[9px] text-tertiary mt-1">Stainless</div>
+</div>
+<div class="bg-surface-container-highest p-2 rounded text-on-surface hover:bg-surface-bright transition-colors cursor-pointer">
+<div class="font-bold text-secondary">RACK B</div>
+<div class="text-[10px] text-outline">6 / 12 Shelves</div>
+<div class="text-[9px] text-secondary-fixed mt-1">Aluminum</div>
+</div>
+<div class="bg-secondary-container/20 p-2 rounded text-secondary-container border border-secondary-container/30 cursor-pointer">
+<div class="font-bold">RACK C</div>
+<div class="text-[10px] text-secondary">15 / 16 Full</div>
+<div class="text-[9px] text-primary mt-1">Mild Steel</div>
+</div>
+<div class="bg-surface-container-highest p-2 rounded text-on-surface-variant hover:bg-surface-bright transition-colors cursor-pointer">
+<div class="font-bold text-outline">RACK D</div>
+<div class="text-[10px] text-outline">2 / 12 Shelves</div>
+<div class="text-[9px] text-outline mt-1">Specialty</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Section 4: Historical Savings & Material Reclamation Analytics --><section class="p-gutter pt-0" data-page-panels="reports" data-page-hidden>
+<div class="bg-surface-container-low rounded p-space-md shadow-md flex flex-col gap-space-md">
+<div class="flex flex-wrap items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-secondary text-[20px]">monitoring</span>
+<div>
+<span class="font-headline-md text-headline-md text-on-surface tracking-wider uppercase font-bold">Material Reclamation &amp; Scrap Cost Analytics</span>
+<p class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Monthly yield recovery: Physical weight salvaged (kg) vs Raw scrap sent to bin</p>
+</div>
+</div>
+<div class="flex items-center gap-space-md font-mono-coordinate text-mono-coordinate">
+<div class="flex items-center gap-space-xs">
+<span class="w-3 h-3 rounded-sm bg-secondary-container"></span>
+<span class="text-on-surface">Reclaimed in Production</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="w-3 h-3 rounded-sm bg-surface-container-highest"></span>
+<span class="text-outline">Scrap Dumped (Bin)</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="w-2.5 h-0.5 bg-tertiary"></span>
+<span class="text-tertiary">Net Value Saved ($ USD)</span>
+</div>
+</div>
+</div>
+<!-- High-Density Inline SVG Bar & Line Chart -->
+<div class="w-full h-56 bg-surface-container-lowest rounded p-space-sm relative">
+<svg class="w-full h-full" preserveaspectratio="none" viewbox="0 0 1000 180">
+<!-- Horizontal Guidlines -->
+<line stroke="#1d2023" stroke-width="1" x1="40" x2="980" y1="30" y2="30"></line>
+<line stroke="#1d2023" stroke-width="1" x1="40" x2="980" y1="70" y2="70"></line>
+<line stroke="#1d2023" stroke-width="1" x1="40" x2="980" y1="110" y2="110"></line>
+<line stroke="#323538" stroke-width="1" x1="40" x2="980" y1="150" y2="150"></line>
+<!-- Y Axis Labels -->
+<text fill="#ab8980" font-family="JetBrains Mono" font-size="9" text-anchor="end" x="35" y="34">4000 kg</text>
+<text fill="#ab8980" font-family="JetBrains Mono" font-size="9" text-anchor="end" x="35" y="74">2800 kg</text>
+<text fill="#ab8980" font-family="JetBrains Mono" font-size="9" text-anchor="end" x="35" y="114">1400 kg</text>
+<text fill="#ab8980" font-family="JetBrains Mono" font-size="9" text-anchor="end" x="35" y="154">0 kg</text>
+<!-- Grouped Bar Chart (6 Months: OCT, NOV, DEC, JAN, FEB, MAR) -->
+<!-- Month 1: OCT -->
+<g transform="translate(100, 0)">
+<rect fill="#00daf3" height="95" rx="2" width="28" x="0" y="55"></rect>
+<rect fill="#323538" height="35" rx="2" width="28" x="32" y="115"></rect>
+<text fill="#e1e2e7" font-family="JetBrains Mono" font-size="10" text-anchor="middle" x="30" y="166">OCT</text>
+</g>
+<!-- Month 2: NOV -->
+<g transform="translate(240, 0)">
+<rect fill="#00daf3" height="102" rx="2" width="28" x="0" y="48"></rect>
+<rect fill="#323538" height="30" rx="2" width="28" x="32" y="120"></rect>
+<text fill="#e1e2e7" font-family="JetBrains Mono" font-size="10" text-anchor="middle" x="30" y="166">NOV</text>
+</g>
+<!-- Month 3: DEC -->
+<g transform="translate(380, 0)">
+<rect fill="#00daf3" height="110" rx="2" width="28" x="0" y="40"></rect>
+<rect fill="#323538" height="25" rx="2" width="28" x="32" y="125"></rect>
+<text fill="#e1e2e7" font-family="JetBrains Mono" font-size="10" text-anchor="middle" x="30" y="166">DEC</text>
+</g>
+<!-- Month 4: JAN -->
+<g transform="translate(520, 0)">
+<rect fill="#00daf3" height="108" rx="2" width="28" x="0" y="42"></rect>
+<rect fill="#323538" height="22" rx="2" width="28" x="32" y="128"></rect>
+<text fill="#e1e2e7" font-family="JetBrains Mono" font-size="10" text-anchor="middle" x="30" y="166">JAN</text>
+</g>
+<!-- Month 5: FEB -->
+<g transform="translate(660, 0)">
+<rect fill="#00daf3" height="118" rx="2" width="28" x="0" y="32"></rect>
+<rect fill="#323538" height="18" rx="2" width="28" x="32" y="132"></rect>
+<text fill="#e1e2e7" font-family="JetBrains Mono" font-size="10" text-anchor="middle" x="30" y="166">FEB</text>
+</g>
+<!-- Month 6: MAR (Current) -->
+<g transform="translate(800, 0)">
+<rect fill="#00e3fd" height="126" rx="2" width="28" x="0" y="24"></rect>
+<rect fill="#323538" height="14" rx="2" width="28" x="32" y="136"></rect>
+<text fill="#00e3fd" font-family="JetBrains Mono" font-size="10" font-weight="bold" text-anchor="middle" x="30" y="166">MAR (MTD)</text>
+</g>
+<!-- Value Trend Spline Overlay ($ USD) -->
+<path d="M 130,85 Q 270,72 410,60 T 690,42 T 830,30" fill="none" stroke="#ffba38" stroke-width="2"></path>
+<circle cx="130" cy="85" fill="#ffba38" r="3.5"></circle>
+<circle cx="270" cy="74" fill="#ffba38" r="3.5"></circle>
+<circle cx="410" cy="60" fill="#ffba38" r="3.5"></circle>
+<circle cx="550" cy="52" fill="#ffba38" r="3.5"></circle>
+<circle cx="690" cy="42" fill="#ffba38" r="3.5"></circle>
+<circle cx="830" cy="30" fill="#ffba38" r="4.5" stroke="#111417" stroke-width="2"></circle>
+<text fill="#ffba38" font-family="JetBrains Mono" font-size="10" font-weight="bold" text-anchor="middle" x="830" y="22">$14,290</text>
+</svg>
+</div>
+<!-- Quick Metrics Footer Bar -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-space-sm pt-space-xs font-mono-coordinate text-mono-coordinate">
+<div class="bg-surface-container p-2 rounded">
+<span class="text-outline block">TOTAL SHEET RECLAIMED</span>
+<span class="font-bold text-secondary text-mono-metric">18,410 kg (6 mo)</span>
+</div>
+<div class="bg-surface-container p-2 rounded">
+<span class="text-outline block">TOTAL SLUG BIN DUMP</span>
+<span class="font-bold text-on-surface text-mono-metric">2,410 kg (6 mo)</span>
+</div>
+<div class="bg-surface-container p-2 rounded">
+<span class="text-outline block">AVERAGE REMNANT RESIDENCE</span>
+<span class="font-bold text-secondary-fixed text-mono-metric">3.4 Days in Rack</span>
+</div>
+<div class="bg-surface-container p-2 rounded">
+<span class="text-outline block">CUMULATIVE COST SAVED</span>
+<span class="font-bold text-tertiary text-mono-metric">$68,910 USD</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Interactive Client Behavior Scripts -->
+<script>
+    // Simple micro-interaction for the Ingest Scanner button
+    document.addEventListener('DOMContentLoaded', () => {
+      const btnScan = document.getElementById('btn-open-scanner');
+      const drawer = document.getElementById('ingest-drawer');
+      
+      if (btnScan && drawer) {
+        btnScan.addEventListener('click', () => {
+          drawer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          drawer.classList.add('bg-surface-container-high');
+          setTimeout(() => {
+            drawer.classList.remove('bg-surface-container-high');
+          }, 800);
+        });
+      }
+    });
+  </script>
+</div></main></div><footer class="fixed bottom-0 left-0 right-0 h-10 bg-surface-container-lowest z-50 px-gutter flex items-center justify-between border-t border-surface-container shadow-[0_-1px_6px_rgba(0,0,0,0.5)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant"><span class="text-outline">COORDINATES:</span><span class="text-secondary">X: 142.08 mm</span><span class="text-secondary">Y: 88.45 mm</span><span class="text-outline">Z: 1.20 mm</span></div><div class="h-4 w-px bg-surface-container-highest hidden sm:block"></div><div class="hidden sm:flex items-center gap-space-xs font-mono-coordinate text-mono-coordinate"><span class="text-outline">STOCK YIELD:</span><span class="text-secondary-fixed-dim font-bold">89.42%</span><span class="text-on-surface-variant">[HIGH-DENSITY]</span></div><div class="h-4 w-px bg-surface-container-highest hidden md:block"></div><div class="hidden md:flex items-center gap-space-xs font-mono-coordinate text-mono-coordinate"><span class="text-outline">PIERCE COUNT:</span><span class="text-tertiary font-bold">148 PIERCES</span><span class="text-outline">// CYCLE: 04m 12s</span></div></div><div class="flex items-center gap-space-md font-mono-coordinate text-mono-coordinate text-on-surface-variant"><div class="hidden lg:flex items-center gap-space-sm"><span class="px-1.5 py-0.5 bg-surface-container text-on-surface rounded border border-surface-container-highest">⌘K</span><span>Commands</span><span class="px-1.5 py-0.5 bg-surface-container text-on-surface rounded border border-surface-container-highest">Space</span><span>Pan</span><span class="px-1.5 py-0.5 bg-surface-container text-on-surface rounded border border-surface-container-highest">R</span><span>Rotate 90°</span></div><div class="flex items-center gap-1 text-secondary-container"><span class="material-symbols-outlined text-[13px]">check_circle</span><span class="text-mono-coordinate font-mono-coordinate">READY</span></div></div></footer><script src="pages.js"></script></body></html>

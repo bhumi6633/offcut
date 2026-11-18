@@ -3,7 +3,7 @@
 - `apps/api` owns request validation and HTTP responses using FastAPI and Pydantic.
 - `packages/engine` owns C++20 polygon validation and measurement. CMake builds the native library and tests. scikit-build-core packages the pybind11 extension for Python.
 - `fixtures` holds sample polygons shared by the API tests and UI.
-- The frontend should retain the approved Offcut pages and their styling. In local development it can use a same-origin proxy to the API.
+- `apps/web` serves the approved static pages with DXF integration. `reference/offcut-frontend` preserves the original visual reference. The local `offcut_api.web:app` entry point serves the static frontend and API on the same origin. React migration is deferred.
 
 ## Development prerequisites
 

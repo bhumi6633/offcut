@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+
+<html class="h-full bg-[#0a0e15] text-slate-100 antialiased font-mono" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Offcut — Next-Gen Fabrication CAD</title>
+<script src="assets/tailwind.js"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Space Grotesk', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            offcut: {
+              cyan: '#00d2ff',
+              amber: '#ff9900',
+              dark: '#0a0e15',
+              surface: '#111722',
+              border: '#1f2a3c',
+              highlight: '#1a2332'
+            }
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #0a0e15;
+      background-image: 
+        radial-gradient(circle at 50% 20%, rgba(0, 210, 255, 0.08) 0%, transparent 60%),
+        linear-gradient(to right, rgba(31, 42, 60, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(31, 42, 60, 0.25) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px;
+    }
+    .grid-glow {
+      box-shadow: 0 0 50px -10px rgba(0, 210, 255, 0.15);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #1f2a3c;
+      border-radius: 2px;
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500 selection:text-black">
+<!-- TOP HEADER / BRAND BAR -->
+<!-- MAIN HERO & 3D INTERACTION STAGE -->
+<main class="relative flex-1 flex flex-col items-center justify-center p-4 md:p-8 min-h-[620px]">
+<!-- 3D Interactive Background Scene -->
+<div class="absolute inset-0 w-full h-full z-0 overflow-hidden pointer-events-auto">
+<!-- STITCH_THREEJS_START:ANIMATION_38 class="absolute inset-0 w-full h-full bg-transparent" -->
+<div class="absolute inset-0 w-full h-full bg-transparent" style="display:block;">
+<script src="assets/three.js"></script>
+<div id="threejs-container-ANIMATION_38" style="width:100%;height:100%"></div>
+<script>
+(function() {
+  const container = document.getElementById('threejs-container-ANIMATION_38');
+  const devicePixelRatio = window.devicePixelRatio || 1;
+  // Interactive 3D Sheet-Metal CAD Simulation Scene for Offcut
+const width = container.clientWidth || window.innerWidth;
+const height = container.clientHeight || window.innerHeight;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, width / height, 1, 2500);
+camera.position.set(0, 190, 430);
+camera.lookAt(0, 10, 0);
+
+const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+renderer.setSize(width, height);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+container.appendChild(renderer.domElement);
+
+// Lighting setup - crisp industrial CAD workstation lighting
+const ambientLight = new THREE.AmbientLight(0xdbeafe, 1.1);
+scene.add(ambientLight);
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+keyLight.position.set(220, 340, 260);
+scene.add(keyLight);
+
+const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.4);
+rimLight.position.set(-220, 200, -150);
+scene.add(rimLight);
+
+const cyanPoint = new THREE.PointLight(0x00f5ff, 4.0, 700);
+cyanPoint.position.set(-150, 140, 90);
+scene.add(cyanPoint);
+
+const orangePoint = new THREE.PointLight(0xff9900, 3.5, 700);
+orangePoint.position.set(160, 130, -70);
+scene.add(orangePoint);
+
+// Laser spark contact light
+const sparkLight = new THREE.PointLight(0x00ffff, 4.5, 180);
+sparkLight.position.set(0, 10, 0);
+scene.add(sparkLight);
+
+const masterGroup = new THREE.Group();
+scene.add(masterGroup);
+
+// Slat Bed Grid
+const gridHelper = new THREE.GridHelper(560, 28, 0x00d2ff, 0x1e293b);
+gridHelper.position.y = -38;
+gridHelper.material.opacity = 0.35;
+gridHelper.material.transparent = true;
+masterGroup.add(gridHelper);
+
+// Precision CNC Slats (dark steel serrated slat table)
+const slatMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7, metalness: 0.85 });
+for (let z = -200; z <= 200; z += 25) {
+  const slat = new THREE.Mesh(new THREE.BoxGeometry(480, 10, 2.2), slatMat);
+  slat.position.set(0, -44, z);
+  masterGroup.add(slat);
+}
+
+// Outer Stock Boundary (400 x 200 mm Mild Steel plate envelope)
+const sheetFrameGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(400, 3.5, 200));
+const sheetFrameMat = new THREE.LineBasicMaterial({ color: 0x00f5ff, transparent: true, opacity: 0.45 });
+const sheetFrame = new THREE.LineSegments(sheetFrameGeo, sheetFrameMat);
+sheetFrame.position.set(0, -36, 0);
+masterGroup.add(sheetFrame);
+
+// Sheet ghost base
+const plateBaseGeo = new THREE.BoxGeometry(400, 1.5, 200);
+const plateBaseMat = new THREE.MeshStandardMaterial({
+  color: 0x090d14,
+  roughness: 0.9,
+  metalness: 0.4,
+  transparent: true,
+  opacity: 0.65
+});
+const plateBase = new THREE.Mesh(plateBaseGeo, plateBaseMat);
+plateBase.position.set(0, -37, 0);
+masterGroup.add(plateBase);
+
+// Geometry helpers: L-Bracket with mounting bolt holes and interlocking chamfers
+function createPrecisionBracket() {
+  const shape = new THREE.Shape();
+  // 300x200 L-Profile with 100mm flange cutout
+  shape.moveTo(0, 0);
+  shape.lineTo(280, 0);
+  shape.lineTo(280, 90);
+  shape.lineTo(95, 90);
+  shape.lineTo(95, 190);
+  shape.lineTo(0, 190);
+  shape.closePath();
+
+  // Pierce holes (internal drop voids)
+  const hole1 = new THREE.Path();
+  hole1.absarc(45, 45, 14, 0, Math.PI * 2, true);
+  shape.holes.push(hole1);
+
+  const hole2 = new THREE.Path();
+  hole2.absarc(45, 140, 14, 0, Math.PI * 2, true);
+  shape.holes.push(hole2);
+
+  const hole3 = new THREE.Path();
+  hole3.absarc(180, 45, 14, 0, Math.PI * 2, true);
+  shape.holes.push(hole3);
+
+  return shape;
+}
+
+const extrudeSettings = {
+  steps: 1,
+  depth: 8,
+  bevelEnabled: true,
+  bevelThickness: 1.8,
+  bevelSize: 1.4,
+  bevelSegments: 3
+};
+
+const bracketGeo = new THREE.ExtrudeGeometry(createPrecisionBracket(), extrudeSettings);
+bracketGeo.center();
+
+// Part A: Anodized Electric Cyan Plate
+const matPartA = new THREE.MeshStandardMaterial({
+  color: 0x00d2ff,
+  roughness: 0.18,
+  metalness: 0.88,
+  emissive: 0x002d3d,
+  emissiveIntensity: 0.35
+});
+const meshPartA = new THREE.Mesh(bracketGeo, matPartA);
+meshPartA.rotation.x = -Math.PI / 2;
+masterGroup.add(meshPartA);
+
+const edgeA = new THREE.LineSegments(
+  new THREE.EdgesGeometry(bracketGeo, 24),
+  new THREE.LineBasicMaterial({ color: 0xaff2ff, transparent: true, opacity: 0.85 })
+);
+meshPartA.add(edgeA);
+
+// Part B: Anodized Safety Amber Plate (Interlocking Nest Mate)
+const matPartB = new THREE.MeshStandardMaterial({
+  color: 0xff9900,
+  roughness: 0.18,
+  metalness: 0.88,
+  emissive: 0x4a2400,
+  emissiveIntensity: 0.35
+});
+const meshPartB = new THREE.Mesh(bracketGeo, matPartB);
+meshPartB.rotation.x = -Math.PI / 2;
+masterGroup.add(meshPartB);
+
+const edgeB = new THREE.LineSegments(
+  new THREE.EdgesGeometry(bracketGeo, 24),
+  new THREE.LineBasicMaterial({ color: 0xffe2b3, transparent: true, opacity: 0.85 })
+);
+meshPartB.add(edgeB);
+
+// Part C: Additional Gusset Remnant / Nested Small Flanges (Show high density nesting)
+function createGusset() {
+  const s = new THREE.Shape();
+  s.moveTo(0, 0);
+  s.lineTo(75, 0);
+  s.lineTo(75, 75);
+  s.closePath();
+  const h = new THREE.Path();
+  h.absarc(32, 32, 7, 0, Math.PI * 2, true);
+  s.holes.push(h);
+  return s;
+}
+const gussetGeo = new THREE.ExtrudeGeometry(createGusset(), { steps: 1, depth: 8, bevelEnabled: true, bevelThickness: 1, bevelSize: 0.8, bevelSegments: 2 });
+gussetGeo.center();
+
+const matGusset = new THREE.MeshStandardMaterial({
+  color: 0x10b981,
+  roughness: 0.25,
+  metalness: 0.8,
+  emissive: 0x044426,
+  emissiveIntensity: 0.3
+});
+const gusset1 = new THREE.Mesh(gussetGeo, matGusset);
+gusset1.rotation.x = -Math.PI / 2;
+masterGroup.add(gusset1);
+gusset1.add(new THREE.LineSegments(new THREE.EdgesGeometry(gussetGeo, 24), new THREE.LineBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.8 })));
+
+const gusset2 = new THREE.Mesh(gussetGeo, matGusset);
+gusset2.rotation.x = -Math.PI / 2;
+masterGroup.add(gusset2);
+gusset2.add(new THREE.LineSegments(new THREE.EdgesGeometry(gussetGeo, 24), new THREE.LineBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.8 })));
+
+// 3D Laser Cutting Head Assembly (CNC Bridge + Nozzle)
+const headGroup = new THREE.Group();
+masterGroup.add(headGroup);
+
+// Bridge Gantry rail
+const gantryRail = new THREE.Mesh(
+  new THREE.BoxGeometry(450, 6, 12),
+  new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.9 })
+);
+gantryRail.position.set(0, 50, 0);
+masterGroup.add(gantryRail);
+
+// Laser Nozzle Assembly
+const nozzleOuter = new THREE.Mesh(
+  new THREE.CylinderGeometry(8, 4, 30, 24),
+  new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.3, metalness: 0.95 })
+);
+headGroup.add(nozzleOuter);
+
+const brassTip = new THREE.Mesh(
+  new THREE.CylinderGeometry(3.5, 1.2, 12, 24),
+  new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.3, metalness: 0.9 })
+);
+brassTip.position.y = -19;
+headGroup.add(brassTip);
+
+// Glowing High-Energy Laser Beam
+const beamCore = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.6, 1.4, 42, 16),
+  new THREE.MeshBasicMaterial({ color: 0x00ffff, transparent: true, opacity: 0.95 })
+);
+beamCore.position.y = -38;
+headGroup.add(beamCore);
+
+// Dynamic Spark Cone
+const sparkCount = 65;
+const sparkGeo = new THREE.BufferGeometry();
+const sparkPositions = new Float32Array(sparkCount * 3);
+const sparkVelocities = [];
+for (let i = 0; i < sparkCount; i++) {
+  sparkPositions[i * 3] = 0;
+  sparkPositions[i * 3 + 1] = -58;
+  sparkPositions[i * 3 + 2] = 0;
+  sparkVelocities.push({
+    vx: (Math.random() - 0.5) * 1.8,
+    vy: Math.random() * 2.2 + 0.8,
+    vz: (Math.random() - 0.5) * 1.8,
+    life: Math.random() * 0.8
+  });
+}
+sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPositions, 3));
+const sparkMat = new THREE.PointsMaterial({
+  color: 0x38bdf8,
+  size: 3.5,
+  transparent: true,
+  opacity: 0.9,
+  blending: THREE.AdditiveBlending
+});
+const sparks = new THREE.Points(sparkGeo, sparkMat);
+headGroup.add(sparks);
+
+// Interactive Mouse Orbit & Drag Controls
+let mouseX = 0, mouseY = 0;
+let targetRotX = 0.28, targetRotY = 0;
+let isDragging = false;
+let previousMousePosition = { x: 0, y: 0 };
+
+window.addEventListener('mousedown', (e) => {
+  if (e.target.closest('button, a, input, select, textarea, .no-3d-drag')) return;
+  isDragging = true;
+  previousMousePosition = { x: e.clientX, y: e.clientY };
+});
+
+window.addEventListener('mouseup', () => { isDragging = false; });
+
+window.addEventListener('mousemove', (e) => {
+  const normX = (e.clientX - window.innerWidth / 2) / (window.innerWidth / 2);
+  const normY = (e.clientY - window.innerHeight / 2) / (window.innerHeight / 2);
+
+  if (isDragging) {
+    const deltaX = e.clientX - previousMousePosition.x;
+    const deltaY = e.clientY - previousMousePosition.y;
+    targetRotY += deltaX * 0.007;
+    targetRotX += deltaY * 0.007;
+    previousMousePosition = { x: e.clientX, y: e.clientY };
+  } else {
+    // Gentle parallax hover
+    mouseX = normX * 0.25;
+    mouseY = normY * 0.2;
+  }
+});
+
+// Interactive Zoom via Wheel
+let targetCameraZ = 430;
+window.addEventListener('wheel', (e) => {
+  if (e.target.closest('.overflow-y-auto, .overflow-y-scroll, textarea')) return;
+  targetCameraZ = Math.max(220, Math.min(650, targetCameraZ + e.deltaY * 0.3));
+}, { passive: true });
+
+function onWindowResize() {
+  const w = container.clientWidth || window.innerWidth;
+  const h = container.clientHeight || window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', onWindowResize);
+
+// Multi-mode Kinematics:
+// Mode 0: Interactive Exploded View (Inspect Seam)
+// Mode 1: 180° Inverted Zero-Kerf Interlock (100% Nest Yield)
+// Mode 2: Dynamic Live Laser Cut Path Simulation
+let currentPhase = 0;
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const elapsed = clock.getElapsedTime();
+
+  // Smooth rotation interpolation
+  masterGroup.rotation.y += (targetRotY + mouseX - masterGroup.rotation.y) * 0.06;
+  masterGroup.rotation.x += (targetRotX + mouseY - masterGroup.rotation.x) * 0.06;
+  camera.position.z += (targetCameraZ - camera.position.z) * 0.08;
+
+  // Cinematic Nesting Choreography
+  const loopTime = elapsed * 0.6;
+  const cycle = loopTime % 8; // 8-second full choreography
+
+  if (cycle < 3.2) {
+    // Interlocked Zero-Kerf state (Cyan and Amber perfectly nested)
+    const t = Math.min(1, cycle / 2.2);
+    // Part A fixed datum
+    meshPartA.position.set(-52, -31, 24);
+    meshPartA.rotation.z = 0;
+
+    // Part B fits into Part A with zero loss
+    meshPartB.position.set(52, -31, -24);
+    meshPartB.rotation.z = Math.PI;
+
+    // Gussets tucked into the corners
+    gusset1.position.set(135, -31, 55);
+    gusset1.rotation.z = 0;
+    gusset2.position.set(-135, -31, -55);
+    gusset2.rotation.z = Math.PI;
+
+    // Laser cuts along the shared seam
+    const seamProgress = (cycle / 3.2);
+    const laserX = -70 + seamProgress * 140;
+    headGroup.position.set(laserX, 36, 0);
+    gantryRail.position.z = 0;
+    beamCore.visible = true;
+    sparks.visible = true;
+  } else if (cycle < 6.0) {
+    // Exploded / Inspection state - parts elevate & separate to inspect clearance
+    const splitProgress = Math.min(1, (cycle - 3.2) / 1.5);
+    const easeSplit = 0.5 - 0.5 * Math.cos(splitProgress * Math.PI);
+
+    meshPartA.position.set(-52 - easeSplit * 45, -31 + easeSplit * 18, 24 + easeSplit * 35);
+    meshPartA.rotation.z = -easeSplit * 0.15;
+
+    meshPartB.position.set(52 + easeSplit * 45, -31 + easeSplit * 18, -24 - easeSplit * 35);
+    meshPartB.rotation.z = Math.PI + easeSplit * 0.15;
+
+    gusset1.position.set(135 + easeSplit * 25, -31 + easeSplit * 12, 55 + easeSplit * 20);
+    gusset2.position.set(-135 - easeSplit * 25, -31 + easeSplit * 12, -55 - easeSplit * 20);
+
+    // Laser traverses to park position
+    headGroup.position.set(120, 52, 60);
+    gantryRail.position.z = 60;
+    beamCore.visible = false;
+    sparks.visible = false;
+  } else {
+    // Convergence back into nest bed
+    const rejoinT = (cycle - 6.0) / 2.0;
+    const easeRejoin = 0.5 - 0.5 * Math.cos(rejoinT * Math.PI);
+
+    meshPartA.position.set(-97 + easeRejoin * 45, -13 - easeRejoin * 18, 59 - easeRejoin * 35);
+    meshPartA.rotation.z = -0.15 * (1 - easeRejoin);
+
+    meshPartB.position.set(97 - easeRejoin * 45, -13 - easeRejoin * 18, -59 + easeRejoin * 35);
+    meshPartB.rotation.z = Math.PI + 0.15 * (1 - easeRejoin);
+
+    gusset1.position.set(160 - easeRejoin * 25, -19 - easeRejoin * 12, 75 - easeRejoin * 20);
+    gusset2.position.set(-160 + easeRejoin * 25, -19 - easeRejoin * 12, -75 + easeRejoin * 20);
+
+    headGroup.position.set(-70, 36, 0);
+    gantryRail.position.z = 0;
+    beamCore.visible = true;
+    sparks.visible = true;
+  }
+
+  // Update spark physics
+  if (sparks.visible) {
+    const pos = sparkGeo.attributes.position.array;
+    for (let i = 0; i < sparkCount; i++) {
+      const v = sparkVelocities[i];
+      pos[i * 3] += v.vx;
+      pos[i * 3 + 1] += v.vy;
+      pos[i * 3 + 2] += v.vz;
+      v.vy -= 0.12; // gravity
+      v.life -= 0.035;
+
+      if (v.life <= 0) {
+        pos[i * 3] = 0;
+        pos[i * 3 + 1] = -58;
+        pos[i * 3 + 2] = 0;
+        v.vx = (Math.random() - 0.5) * 2.2;
+        v.vy = Math.random() * 2.5 + 0.8;
+        v.vz = (Math.random() - 0.5) * 2.2;
+        v.life = Math.random() * 0.7 + 0.3;
+      }
+    }
+    sparkGeo.attributes.position.needsUpdate = true;
+    sparkLight.position.set(headGroup.position.x, -22, headGroup.position.z);
+    sparkLight.intensity = 3.5 + Math.sin(elapsed * 25) * 1.5;
+  } else {
+    sparkLight.intensity = 0;
+  }
+
+  renderer.render(scene, camera);
+}
+
+animate();
+
+})();
+</script>
+</div>
+<!-- STITCH_THREEJS_END:ANIMATION_38 -->
+</div>
+<!-- FLOATING CAD 3D INTERACTION HUD CONTROLS -->
+<!-- Top Left Floating 3D Interaction Helpers -->
+<div class="absolute top-4 left-6 z-20 flex flex-wrap items-center gap-2 pointer-events-auto">
+<div class="flex items-center gap-2 bg-[#0c121b]/85 border border-[#1f2a3c]/80 backdrop-blur-md rounded-full px-3 py-1 shadow-lg text-[10px] text-slate-400 font-mono">
+<span class="flex items-center gap-1 text-cyan-400"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>Drag to Orbit</span>
+<span class="text-slate-600">/</span>
+<span class="flex items-center gap-1 text-slate-300"><svg class="w-3 h-3 text-cyan-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M12 6v6m0 0v6m0-6h6m-6 0H6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>Scroll to Zoom</span>
+<span class="text-slate-600">/</span>
+<span class="flex items-center gap-1 text-amber-400"><svg class="w-3 h-3 text-amber-400" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M15 15l-2 5L9 9l11 4-5 2zm0 0l5 5M7.188 2.239l.777 2.897M5.136 7.965l-2.898-.777M13.95 4.05l-2.122 2.122m-5.657 5.656l-2.12 2.122" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>Click Part to Inspect</span>
+</div>
+</div>
+<!-- Top Right Floating 3D Camera Preset View Selector -->
+<div class="absolute top-4 right-6 z-20 flex items-center gap-1.5 pointer-events-auto">
+<div class="flex items-center gap-1 bg-[#0c121b]/85 border border-[#1f2a3c]/80 backdrop-blur-md p-1 rounded-lg shadow-lg text-[10px] font-mono">
+<span class="px-2 py-0.5 text-slate-500 uppercase tracking-wider text-[9px] font-semibold border-r border-[#1f2a3c] mr-0.5">3D View</span>
+<button class="px-2 py-1 rounded bg-[#162030] hover:bg-cyan-500/20 text-cyan-300 hover:text-cyan-200 border border-cyan-500/30 hover:border-cyan-400 transition" onclick="triggerViewPreset('iso')">[Iso Top]</button>
+<button class="px-2 py-1 rounded bg-[#111722] hover:bg-[#182130] text-slate-300 hover:text-white border border-[#1f2a3c] hover:border-cyan-500/40 transition" onclick="triggerViewPreset('ortho')">[Ortho 2D]</button>
+<button class="px-2 py-1 rounded bg-[#111722] hover:bg-[#182130] text-slate-300 hover:text-white border border-[#1f2a3c] hover:border-cyan-500/40 transition" onclick="triggerViewPreset('seam')">[Zero-Kerf Seam]</button>
+<button class="px-2 py-1 rounded bg-[#111722] hover:bg-[#182130] text-amber-400 hover:text-amber-300 border border-amber-500/30 hover:border-amber-400 transition" onclick="triggerViewPreset('exploded')">[Exploded 3D]</button>
+</div>
+</div>
+<!-- Floating Live Laser Kinematics Readout Bar (Upper Mid / Left) -->
+<div class="hidden md:flex absolute top-14 left-6 z-20 pointer-events-auto">
+<div class="bg-[#0c121b]/85 border border-[#1f2a3c]/80 backdrop-blur-md rounded-lg px-3 py-1.5 shadow-lg flex items-center gap-3 text-[10px] font-mono text-slate-300">
+<div class="flex items-center gap-1.5 border-r border-[#1f2a3c] pr-3">
+<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
+<span class="text-slate-400">Laser Power:</span>
+<span class="text-cyan-300 font-bold">8.5 kW</span>
+</div>
+<div class="flex items-center gap-1.5 border-r border-[#1f2a3c] pr-3">
+<span class="text-slate-400">Traverse:</span>
+<span class="text-slate-200 font-semibold">18,000 mm/min</span>
+</div>
+<div class="flex items-center gap-1.5 border-r border-[#1f2a3c] pr-3">
+<span class="text-slate-400">Kerf:</span>
+<span class="text-emerald-400 font-semibold">0.18 mm</span>
+</div>
+<div class="flex items-center gap-1.5">
+<span class="text-slate-400">Assist Gas:</span>
+<span class="text-amber-400 font-semibold">N₂ 14 bar</span>
+</div>
+</div>
+</div>
+<!-- Centered Animated Hero Card Overlay (Semi-transparent HUD) -->
+<div class="relative z-10 max-w-3xl w-full mx-auto text-center flex flex-col items-center pointer-events-none">
+<!-- Live Status Badge -->
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-cyan-500/30 bg-[#0a0e15]/85 backdrop-blur-md text-[11px] text-cyan-300 mb-6 shadow-lg pointer-events-auto">
+<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span>
+<span class="font-mono">GEOMETRIC TESSELLATION SOLVER</span>
+<span class="text-slate-600">•</span>
+<span class="text-slate-300">100% UTILIZATION REACHABLE</span>
+</div>
+<!-- Hero Title with Industrial Glow -->
+<h1 class="text-4xl sm:text-6xl md:text-7xl font-bold font-sans tracking-tight text-white drop-shadow-[0_4px_25px_rgba(0,0,0,0.8)] pointer-events-auto">
+        Zero Offcut. <br class="hidden sm:inline"/>
+<span class="bg-gradient-to-r from-cyan-400 via-sky-300 to-amber-400 bg-clip-text text-transparent">
+          Zero Scrap Loss.
+        </span>
+</h1>
+<p class="mt-5 text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed drop-shadow font-mono pointer-events-auto bg-[#0a0e15]/60 backdrop-blur-sm p-2 rounded">
+        Offcut helps fabricators arrange parts on sheet metal before laser cutting. Rotate two L-brackets in the sample job to see how both can fit on one sheet.
+      </p>
+<!-- Primary Action Buttons Bar -->
+<div class="mt-8 flex flex-wrap items-center justify-center gap-4 pointer-events-auto">
+<!-- About Offcut Bar Trigger -->
+<button class="px-6 py-3 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold font-mono text-sm tracking-wide transition transform hover:-translate-y-0.5 shadow-[0_0_30px_rgba(0,210,255,0.4)] flex items-center gap-2.5" onclick="toggleModal('modal-about')">
+<svg class="w-4 h-4 text-slate-950" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>ABOUT OFFCUT</span>
+</button>
+<!-- Get Started Action -->
+<button class="px-6 py-3 rounded-lg bg-[#111722]/90 hover:bg-[#182130] text-slate-200 border border-[#1f2a3c] hover:border-cyan-500/60 font-mono text-sm transition backdrop-blur-md flex items-center gap-2.5 shadow-lg" onclick="location.href='workspace.html'">
+<span>LAUNCH WORKSPACE</span>
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M13 7l5 5m0 0l-5 5m5-5H6" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+</svg>
+</button>
+</div>
+<!-- Quick Interactive 3D Orbit Tip -->
+<div class="mt-6 flex items-center gap-2 text-[11px] text-slate-400 font-mono pointer-events-auto bg-[#0a0e15]/75 border border-[#1f2a3c]/60 px-3 py-1 rounded-full">
+<svg class="w-3.5 h-3.5 text-cyan-400 animate-spin" fill="none" stroke="currentColor" style="animation-duration: 6s" viewbox="0 0 24 24">
+<path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span>3D Scene Live // Drag cursor to tilt CAD workspace &amp; inspect zero-kerf seam</span>
+</div>
+</div>
+<!-- Floating CAD Spec HUD Pills in Background Corners -->
+<div class="hidden lg:flex absolute bottom-8 left-8 z-20 flex-col gap-2 pointer-events-auto">
+<div class="bg-[#0e141e]/90 border border-[#1f2a3c] rounded p-3 backdrop-blur-md text-xs font-mono shadow-xl w-60">
+<div class="text-[10px] text-slate-400 uppercase tracking-widest flex items-center justify-between pb-1.5 border-b border-[#1f2a3c]">
+<span>BENCHMARK JOB</span>
+<span class="text-cyan-400">JOB-4029</span>
+</div>
+<div class="pt-2 flex flex-col gap-1 text-[11px]">
+<div class="flex justify-between">
+<span class="text-slate-400">Stock Size:</span>
+<span class="text-slate-200">400 × 200 × 2.0 mm</span>
+</div>
+<div class="flex justify-between">
+<span class="text-slate-400">Parts Placed:</span>
+<span class="text-cyan-400">2× L-Brackets (180°)</span>
+</div>
+<div class="flex justify-between">
+<span class="text-slate-400">Yield Efficiency:</span>
+<span class="text-emerald-400 font-bold">100.0% (Zero Scrap)</span>
+</div>
+</div>
+</div>
+</div>
+<div class="hidden lg:flex absolute bottom-8 right-8 z-20 flex-col gap-2 pointer-events-auto">
+<div class="bg-[#0e141e]/90 border border-[#1f2a3c] rounded p-3 backdrop-blur-md text-xs font-mono shadow-xl w-64">
+<div class="text-[10px] text-slate-400 uppercase tracking-widest flex items-center justify-between pb-1.5 border-b border-[#1f2a3c]">
+<span>COMMON CUT OPTIMIZER</span>
+<span class="text-amber-400">ACTIVE</span>
+</div>
+<div class="pt-2 flex flex-col gap-1 text-[11px]">
+<div class="flex justify-between">
+<span class="text-slate-400">Shared Seam:</span>
+<span class="text-slate-200">300.0 mm</span>
+</div>
+<div class="flex justify-between">
+<span class="text-slate-400">Pierce Cycles:</span>
+<span class="text-cyan-400">1 Cycle (-50% saved)</span>
+</div>
+<div class="flex justify-between">
+<span class="text-slate-400">Cut Time:</span>
+<span class="text-amber-400 font-bold">00m 42s (-58%)</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- BOTTOM WORKSTATION FOOTER / STATUS STRIP -->
+<footer class="w-full border-t border-[#1f2a3c] bg-[#0c121b]/90 backdrop-blur-md z-30 px-6 py-2.5 text-xs text-slate-400 font-mono flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<span class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+<span class="text-slate-300">Part A: Base (0°)</span>
+</span>
+<span class="flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-amber-400"></span>
+<span class="text-slate-300">Part B: Inverted (180°)</span>
+</span>
+<span class="text-slate-600">|</span>
+<span>Stock: 800.0 cm²</span>
+<span>Parts: 800.0 cm²</span>
+<span class="text-emerald-400 font-semibold">Loss: 0.00 cm²</span>
+</div>
+<div class="flex items-center gap-3">
+<button class="hover:text-cyan-400 transition underline underline-offset-4 decoration-[#1f2a3c]" onclick="toggleModal('modal-about')">System Documentation</button>
+<span class="text-slate-700">•</span>
+<span class="text-slate-500">Press ESC to dismiss active panels</span>
+</div>
+</footer>
+<!-- ======================================================== -->
+<!-- MODAL 1: GET STARTED WINDOW -->
+<!-- ======================================================== -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-200" id="modal-getstarted">
+<div class="bg-[#0f1520] border border-[#223147] rounded-xl max-w-xl w-full shadow-2xl overflow-hidden transform scale-95 transition-all duration-200 grid-glow">
+<!-- Modal Header -->
+<div class="px-6 py-4 border-b border-[#1f2a3c] bg-[#121926] flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M12 4v16m8-8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</div>
+<div>
+<h2 class="text-white font-sans font-bold text-base">Get Started with Offcut</h2>
+<p class="text-xs text-slate-400 font-mono">Create a new nesting job or load standard stock</p>
+</div>
+</div>
+<button class="text-slate-400 hover:text-white p-1 rounded hover:bg-[#1a2332] transition" onclick="toggleModal('modal-getstarted')">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-6 space-y-5 text-xs font-mono">
+<!-- Option 1: Quick Launch Sample Job -->
+<a href="benchmark/index.html" style="display:block" class="p-4 rounded-lg bg-[#141c2a] border border-cyan-500/40 hover:border-cyan-400 transition cursor-pointer group">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+<span class="text-white font-bold text-sm">Open Teaching Benchmark Job (JOB-4029)</span>
+</div>
+<span class="text-[10px] px-2 py-0.5 rounded bg-cyan-900/60 text-cyan-300 font-medium">1-CLICK</span>
+</div>
+<p class="text-slate-400 mt-2 leading-relaxed">
+            Load the 400 × 200 mm sheet with two interlocking L-brackets. Test the 180° inversion solver, 3D orbit, and common-line cutting path with 100% material yield.
+          </p>
+<div class="mt-3 flex items-center justify-between text-[11px] text-cyan-400 pt-2 border-t border-[#1f2a3c]">
+<span>Dimensions: 400×200×2.0 mm Mild Steel</span>
+<span class="group-hover:translate-x-1 transition font-bold">Open Sample Workspace →</span>
+</div>
+</a>
+<!-- Option 2: Upload DXF / SVG -->
+<div class="p-4 rounded-lg bg-[#111722] border border-[#1f2a3c] hover:border-slate-600 transition cursor-pointer">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+<span class="text-slate-200 font-bold text-sm">Import CAD Part Files (.DXF / .STEP / .SVG)</span>
+</div>
+</div>
+<p class="text-slate-400 mt-2 leading-relaxed">
+            Drag and drop 2D sheet-metal flat patterns. Offcut will automatically extract contours, detect inner holes, and run the nesting algorithm.
+          </p>
+</div>
+<!-- Sheet Configuration parameters -->
+<div class="grid grid-cols-2 gap-3 pt-1">
+<div>
+<label class="text-slate-400 text-[11px] block mb-1">Standard Sheet Stock</label>
+<select class="w-full bg-[#111722] border border-[#1f2a3c] rounded px-3 py-2 text-slate-200 text-xs focus:outline-none focus:border-cyan-500">
+<option selected="">400 × 200 mm (Bench Test)</option>
+<option>1200 × 2400 mm (4×8 Standard)</option>
+<option>1500 × 3000 mm (5×10 Industrial)</option>
+</select>
+</div>
+<div>
+<label class="text-slate-400 text-[11px] block mb-1">Rotation Freedom</label>
+<select class="w-full bg-[#111722] border border-[#1f2a3c] rounded px-3 py-2 text-slate-200 text-xs focus:outline-none focus:border-cyan-500">
+<option selected="">180° Free Inversion (Zero Kerf)</option>
+<option>90° Ortho Steps</option>
+<option>0° Locked (Strict Grain Align)</option>
+</select>
+</div>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="px-6 py-4 bg-[#0d131d] border-t border-[#1f2a3c] flex items-center justify-between">
+<button class="text-slate-400 hover:text-white transition" onclick="toggleModal('modal-getstarted')">Cancel</button>
+<div class="flex items-center gap-3">
+<button class="text-cyan-400 hover:underline" onclick="toggleModal('modal-about')">Read Specs First</button>
+<button class="px-5 py-2 rounded bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold transition" onclick="location.href='workspace.html'">
+            Launch Job Now
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- ======================================================== -->
+<!-- MODAL 2: ABOUT OFFCUT WINDOW / SLIDE-OVER -->
+<!-- ======================================================== -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-200" id="modal-about">
+<div class="bg-[#0f1520] border border-[#223147] rounded-xl max-w-2xl w-full shadow-2xl overflow-hidden transform scale-95 transition-all duration-200 flex flex-col max-h-[90vh]">
+<!-- Header -->
+<div class="px-6 py-4 border-b border-[#1f2a3c] bg-[#121926] flex items-center justify-between shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold">
+            i
+          </div>
+<div>
+<h2 class="text-white font-sans font-bold text-base">About Offcut CAD-CAM</h2>
+<p class="text-xs text-slate-400 font-mono">The Story, Mathematical Model &amp; Shop-Floor Mission</p>
+</div>
+</div>
+<button class="text-slate-400 hover:text-white p-1 rounded hover:bg-[#1a2332] transition" onclick="toggleModal('modal-about')">
+<svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24">
+<path d="M6 18L18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+</svg>
+</button>
+</div>
+<!-- Content Scrollable Body -->
+<div class="p-6 overflow-y-auto custom-scroll space-y-6 text-xs font-mono leading-relaxed text-slate-300"><section><h3 class="font-sans text-lg font-bold text-white mb-2">What is Offcut?</h3><p>Offcut is a sheet-metal nesting workspace. Place parts on a sheet, compare layouts, preview the cutting sequence, and track leftover stock for the next job.</p></section><!-- Interactive Step-by-Step CAD Tour Player -->
+<div class="border border-cyan-500/40 rounded-xl bg-[#0c121b] p-4 shadow-xl space-y-4">
+<!-- Player Header & Stage Selector -->
+<div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#1f2a3c]">
+<div class="flex items-center gap-2">
+<span class="inline-block w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+<span class="font-sans font-bold text-white text-xs tracking-wide uppercase">Interactive Technology Tour</span>
+<span class="text-[10px] text-cyan-300 bg-cyan-950/80 px-2 py-0.5 rounded border border-cyan-500/40 font-mono" id="tour-step-counter">Step 1 of 4</span>
+</div>
+<div class="flex items-center gap-1.5">
+<button class="px-2.5 py-1 rounded text-[11px] font-mono transition bg-cyan-400 text-slate-950 font-bold shadow-sm" id="tour-pill-0" onclick="setTourStep(0)">01: Import</button>
+<button class="px-2.5 py-1 rounded text-[11px] font-mono transition bg-[#162030] text-slate-400 hover:text-slate-200 border border-[#1f2a3c]" id="tour-pill-1" onclick="setTourStep(1)">02: Tessellate</button>
+<button class="px-2.5 py-1 rounded text-[11px] font-mono transition bg-[#162030] text-slate-400 hover:text-slate-200 border border-[#1f2a3c]" id="tour-pill-2" onclick="setTourStep(2)">03: Seam Merge</button>
+<button class="px-2.5 py-1 rounded text-[11px] font-mono transition bg-[#162030] text-slate-400 hover:text-slate-200 border border-[#1f2a3c]" id="tour-pill-3" onclick="setTourStep(3)">04: G-Code</button>
+</div>
+</div>
+<!-- Visual CAD 2D/3D Diagram Viewport -->
+<div class="relative bg-[#070b12] border border-[#1f2a3c] rounded-lg p-3 overflow-hidden min-h-[220px] flex items-center justify-center">
+<!-- CAD Grid overlay -->
+<div class="absolute inset-0 bg-[linear-gradient(to_right,#141e2e_1px,transparent_1px),linear-gradient(to_bottom,#141e2e_1px,transparent_1px)] bg-[size:20px_20px] opacity-40 pointer-events-none"></div>
+<!-- Dynamic CAD SVG Visualization for Current Stage -->
+<div class="relative z-10 w-full flex flex-col items-center">
+<svg class="w-full max-w-[420px] h-auto drop-shadow-lg" id="tour-cad-svg" viewbox="0 0 460 230">
+<!-- Stock sheet outline 400x200 mm (scaled) -->
+<rect fill="#0c121b" height="200" rx="3" stroke="#334155" stroke-dasharray="4,3" stroke-width="1.5" width="400" x="30" y="15"></rect>
+<text fill="#64748b" font-family="monospace" font-size="9" x="34" y="30">STOCK: 400 × 200 mm (800 cm²)</text>
+<!-- Part A (Base 0° Cyan) -->
+<g class="transition-all duration-500" id="tour-part-a">
+<!-- L-Bracket A (300 wide, 100 wide step, 200 tall) -->
+<path d="M 30 15 L 230 15 L 230 115 L 130 115 L 130 215 L 30 215 Z" fill="#00d2ff" fill-opacity="0.22" stroke="#00d2ff" stroke-width="2"></path>
+<text fill="#00d2ff" font-family="monospace" font-size="11" font-weight="bold" x="75" y="100">PART A (0°)</text>
+</g>
+<!-- Part B (Amber) transforms based on active stage -->
+<g class="transition-all duration-700 ease-out" id="tour-part-b">
+<!-- Initial separated position (Stage 0) -->
+<path d="M 260 115 L 430 115 L 430 215 L 330 215 L 330 15 L 260 15 Z" fill="#ff9900" fill-opacity="0.2" id="tour-part-b-path" stroke="#ff9900" stroke-dasharray="0" stroke-width="2"></path>
+<text fill="#ff9900" font-family="monospace" font-size="11" font-weight="bold" id="tour-part-b-label" x="335" y="100">PART B (0° Unrotated)</text>
+</g>
+<!-- Common cut seam overlay (Active in Stage 3 & 4) -->
+<path class="opacity-0 transition-opacity duration-300" d="M 130 115 L 230 115 L 230 215" fill="none" id="tour-shared-seam" stroke="#38bdf8" stroke-dasharray="6,3" stroke-linecap="round" stroke-width="3"></path>
+<!-- Laser Head Piercing Cursor -->
+<g class="opacity-0 transition-all duration-500" id="tour-laser-head">
+<circle class="animate-ping" cx="130" cy="115" fill="#ff0055" r="5"></circle>
+<circle cx="130" cy="115" fill="#ffffff" r="3"></circle>
+<line stroke="#ff0055" stroke-width="1" x1="130" x2="130" y1="100" y2="130"></line>
+<line stroke="#ff0055" stroke-width="1" x1="115" x2="145" y1="115" y2="115"></line>
+</g>
+<!-- Stage status watermark -->
+<text fill="#ef4444" font-family="monospace" font-size="9" id="tour-svg-watermark" x="30" y="210">[OFFCUT SCRAP: 400.0 cm² // 50% LOSS]</text>
+</svg>
+</div>
+<!-- Floating Stage Tag in CAD window -->
+<div class="absolute top-2 right-2 px-2 py-0.5 rounded bg-[#101725]/90 border border-[#1f2a3c] text-[10px] text-slate-300 font-mono flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-400" id="tour-hud-dot"></span>
+<span id="tour-hud-label">STAGE 01: UNOPTIMIZED</span>
+</div>
+</div>
+<!-- Live Engineering Telemetry Strip -->
+<div class="grid grid-cols-4 gap-2 text-center text-slate-300">
+<div class="p-2 rounded bg-[#111722] border border-[#1f2a3c]">
+<div class="text-[9px] text-slate-400 uppercase tracking-wider">Sheet Yield</div>
+<div class="text-xs font-bold font-mono text-amber-400 mt-0.5" id="tour-metric-yield">50.0%</div>
+</div>
+<div class="p-2 rounded bg-[#111722] border border-[#1f2a3c]">
+<div class="text-[9px] text-slate-400 uppercase tracking-wider">Scrap Loss</div>
+<div class="text-xs font-bold font-mono text-error mt-0.5" id="tour-metric-scrap">400.0 cm²</div>
+</div>
+<div class="p-2 rounded bg-[#111722] border border-[#1f2a3c]">
+<div class="text-[9px] text-slate-400 uppercase tracking-wider">Pierce Cycles</div>
+<div class="text-xs font-bold font-mono text-slate-200 mt-0.5" id="tour-metric-pierce">2 Pierces</div>
+</div>
+<div class="p-2 rounded bg-[#111722] border border-[#1f2a3c]">
+<div class="text-[9px] text-slate-400 uppercase tracking-wider">Cut Duration</div>
+<div class="text-xs font-bold font-mono text-slate-200 mt-0.5" id="tour-metric-time">01m 40s</div>
+</div>
+</div>
+<!-- Stage Narrative & Technical Explanation -->
+<div class="p-3 bg-[#131a26] border-l-2 border-cyan-400 rounded-r">
+<div class="flex items-center justify-between">
+<h4 class="text-white font-sans font-bold text-xs" id="tour-stage-title">Stage 01: Raw CAD Geometry Import</h4>
+<span class="text-[10px] text-amber-400 font-mono" id="tour-stage-badge">CONVENTIONAL CAM</span>
+</div>
+<p class="text-slate-400 text-[11px] mt-1.5 leading-relaxed" id="tour-stage-desc">
+      Two identical 400 cm² L-brackets are loaded with zero orientation analysis. Because Part B is kept at 0°, half of the 400×200 mm raw plate is unusable, discarding 400 cm² of structural steel into the scrap bin.
+    </p>
+</div>
+<!-- Tour Navigation Controls -->
+<div class="flex items-center justify-between pt-1">
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 rounded bg-[#162030] hover:bg-[#1a2332] text-slate-200 border border-[#1f2a3c] text-[11px] font-mono transition flex items-center gap-1.5" id="tour-autoplay-btn" onclick="toggleTourAutoplay()">
+<span id="tour-play-icon">▶</span>
+<span id="tour-play-text">Auto-Play Tour</span>
+</button>
+<span class="text-slate-600 text-[10px]">|</span>
+<span class="text-[10px] text-slate-400">Click steps to inspect mathematical closure</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 rounded bg-[#111722] hover:bg-[#162030] text-slate-300 hover:text-white border border-[#1f2a3c] text-xs font-mono transition" onclick="changeTourStep(-1)">← Previous</button>
+<button class="px-3 py-1.5 rounded bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs font-mono transition" onclick="changeTourStep(1)">Next Step →</button>
+</div>
+</div>
+</div>
+<!-- Mission & Offcut Definition Section -->
+<div class="space-y-2 border-b border-[#1f2a3c] pb-5 pt-2">
+<h3 class="text-white font-sans font-semibold text-sm flex items-center gap-2">
+<span class="text-cyan-400">#</span> The Offcut Engineering Mission
+  </h3>
+<p class="text-slate-400">
+    In metal fabrication, the <strong class="text-slate-200">"offcut"</strong> is the irregular remnant discarded on CNC tables after parts are detached. Conventional production wastes up to <span class="text-amber-400 font-bold">25% to 45% of raw sheet stock</span>, inflating cost and carbon footprint.
+  </p>
+<p class="text-slate-400">
+<strong class="text-cyan-300">Offcut CAD-CAM</strong> solves multi-polygon tessellation with 180° rotation matrices and common-line kerf merging to reach 100.0% theoretical yield.
+  </p>
+</div>
+<!-- Features Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+<div class="p-3 bg-[#111722] border border-[#1f2a3c] rounded">
+<div class="text-cyan-400 font-bold mb-1">Common-Line Toolpathing</div>
+<p class="text-slate-400 text-[11px]">
+      Eliminates redundant cuts between adjacent parts. Cuts cycle times by up to 58% and saves high-wear pierce consumables.
+    </p>
+</div>
+<div class="p-3 bg-[#111722] border border-[#1f2a3c] rounded">
+<div class="text-amber-400 font-bold mb-1">Grain Lock &amp; Multi-Sheet Warnings</div>
+<p class="text-slate-400 text-[11px]">
+      Simulates metallurgical grain alignment constraints, triggering immediate multi-sheet allocation warnings.
+    </p>
+</div>
+<div class="p-3 bg-[#111722] border border-[#1f2a3c] rounded">
+<div class="text-cyan-400 font-bold mb-1">Real-Time 3D Extrusion View</div>
+<p class="text-slate-400 text-[11px]">
+      WebGL CAD viewport with true sheet gauge thickness, beveled reflection highlights, and live orbit inspection.
+    </p>
+</div>
+<div class="p-3 bg-[#111722] border border-[#1f2a3c] rounded">
+<div class="text-amber-400 font-bold mb-1">Direct CNC G-Code Export</div>
+<p class="text-slate-400 text-[11px]">
+      Ready-to-run ISO G-code formatted for fiber laser machines (Trumpf, Bystronic, Amada, and DSP controllers).
+    </p>
+</div>
+</div>
+<!-- Tech Stack & Version -->
+<div class="text-[11px] text-slate-500 pt-2 flex items-center justify-between">
+<span>Engine: Three.js WebGL + 2D Clipper Tessellation</span>
+<span>Build: 4.2.1-production</span>
+</div></div>
+<!-- Footer -->
+<div class="px-6 py-4 bg-[#0d131d] border-t border-[#1f2a3c] flex items-center justify-between shrink-0">
+<span class="text-xs text-slate-400">Offcut Systems © 2025</span>
+<div class="flex gap-2">
+<button class="px-4 py-1.5 rounded border border-[#1f2a3c] hover:bg-[#1a2332] text-slate-300 text-xs transition" onclick="toggleModal('modal-about')">
+            Close
+          </button>
+<button class="px-4 py-1.5 rounded bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs transition" onclick="toggleModal('modal-about'); toggleModal('modal-getstarted');">
+            Try It Now
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- INTERACTIVITY JAVASCRIPT -->
+<script>
+    function toggleModal(id) {
+      const modal = document.getElementById(id);
+      if (!modal) return;
+      
+      const isOpen = !modal.classList.contains('opacity-0');
+      if (isOpen) {
+        // Close modal
+        modal.classList.add('opacity-0', 'pointer-events-none');
+        modal.querySelector('div').classList.add('scale-95');
+        modal.querySelector('div').classList.remove('scale-100');
+      } else {
+        // Open modal
+        modal.classList.remove('opacity-0', 'pointer-events-none');
+        modal.querySelector('div').classList.remove('scale-95');
+        modal.querySelector('div').classList.add('scale-100');
+      }
+    }
+
+    // 3D View Preset trigger dispatcher
+    function triggerViewPreset(viewMode) {
+      // Dispatch custom event to 3D scene if listening, or trigger subtle interactive camera change
+      window.dispatchEvent(new CustomEvent('cad-view-change', { detail: { view: viewMode } }));
+    }
+
+    // Keyboard ESC to close all modals
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modals = ['modal-getstarted', 'modal-about'];
+        modals.forEach(id => {
+          const m = document.getElementById(id);
+          if (m && !m.classList.contains('opacity-0')) {
+            toggleModal(id);
+          }
+        });
+      }
+    });
+
+    // 4-Step CAD Tour Controller
+    const tourStages = [
+      {
+        title: "Stage 01: Raw CAD Geometry Import",
+        badge: "CONVENTIONAL CAM",
+        badgeColor: "text-amber-400",
+        yield: "50.0%",
+        yieldColor: "text-amber-400",
+        scrap: "400.0 cm²",
+        scrapColor: "text-error",
+        pierce: "2 Pierces",
+        time: "01m 40s",
+        desc: "Two identical 400 cm² L-brackets are loaded with zero orientation analysis. Because Part B is kept at 0°, half of the 400×200 mm raw plate is unusable, discarding 400 cm² of structural steel into the scrap bin.",
+        bPath: "M 260 115 L 430 115 L 430 215 L 330 215 L 330 15 L 260 15 Z",
+        bLabelX: "335",
+        bLabelY: "100",
+        bLabel: "PART B (0° Unrotated)",
+        seamOpacity: 0,
+        laserOpacity: 0,
+        watermark: "[OFFCUT SCRAP: 400.0 cm² // 50% LOSS]",
+        watermarkColor: "#ef4444",
+        hudLabel: "STAGE 01: UNOPTIMIZED",
+        hudDot: "bg-amber-400"
+      },
+      {
+        title: "Stage 02: Tessellation & 180° Inversion",
+        badge: "TESSELLATION SOLVER",
+        badgeColor: "text-cyan-400",
+        yield: "100.0%",
+        yieldColor: "text-emerald-400",
+        scrap: "0.00 cm²",
+        scrapColor: "text-emerald-400",
+        pierce: "2 Pierces",
+        time: "01m 15s",
+        desc: "The geometric solver detects complementary outer profiles. By applying a 180° planar rotation matrix to Part B, it meshes perfectly into Part A's negative notch, instantly eliminating all offcut scrap across the sheet.",
+        bPath: "M 230 115 L 430 115 L 430 215 L 230 215 L 230 15 L 330 15 Z",
+        bLabelX: "330",
+        bLabelY: "165",
+        bLabel: "PART B (180° Inverted)",
+        seamOpacity: 0,
+        laserOpacity: 0,
+        watermark: "[MATERIAL YIELD: 100.0% // ZERO SCRAP]",
+        watermarkColor: "#10b981",
+        hudLabel: "STAGE 02: INTERLOCKED",
+        hudDot: "bg-cyan-400"
+      },
+      {
+        title: "Stage 03: Common-Line Shared Seam Merge",
+        badge: "KERF MERGE ONLINE",
+        badgeColor: "text-sky-300",
+        yield: "100.0%",
+        yieldColor: "text-emerald-400",
+        scrap: "0.00 cm²",
+        scrapColor: "text-emerald-400",
+        pierce: "1 Pierce (-50%)",
+        time: "00m 42s (-58%)",
+        desc: "Instead of cutting separate boundaries for both brackets, Offcut fuses the 300 mm adjacent interface into a single shared seam. One continuous laser pass severs Part A and Part B simultaneously.",
+        bPath: "M 230 115 L 430 115 L 430 215 L 230 215 L 230 15 L 330 15 Z",
+        bLabelX: "330",
+        bLabelY: "165",
+        bLabel: "PART B (Common-Seam)",
+        seamOpacity: 1,
+        laserOpacity: 1,
+        watermark: "[COMMON CUT: 300.0 mm SHARED SEAM]",
+        watermarkColor: "#38bdf8",
+        hudLabel: "STAGE 03: COMMON-LINE",
+        hudDot: "bg-sky-400"
+      },
+      {
+        title: "Stage 04: ISO G-Code Post-Processor",
+        badge: "CNC G-CODE READY",
+        badgeColor: "text-emerald-400",
+        yield: "100.0%",
+        yieldColor: "text-emerald-400",
+        scrap: "0.00 cm²",
+        scrapColor: "text-emerald-400",
+        pierce: "1 Cycle",
+        time: "00m 42s Final",
+        desc: "The toolpath synthesizer exports validated G0/G1 ISO code with automatic lead-ins, corner deceleration, and oxygen/nitrogen assist gas parameters ready for direct transfer to CNC fiber laser cutting tables.",
+        bPath: "M 230 115 L 430 115 L 430 215 L 230 215 L 230 15 L 330 15 Z",
+        bLabelX: "330",
+        bLabelY: "165",
+        bLabel: "PART B (G-Code Verified)",
+        seamOpacity: 1,
+        laserOpacity: 1,
+        watermark: "[READY TO CUT: G00/G01 FIBER LASER]",
+        watermarkColor: "#10b981",
+        hudLabel: "STAGE 04: READY FOR LASER",
+        hudDot: "bg-emerald-400"
+      }
+    ];
+
+    let currentStep = 0;
+    let autoPlayInterval = null;
+
+    function setTourStep(step) {
+      currentStep = (step + tourStages.length) % tourStages.length;
+      const data = tourStages[currentStep];
+
+      // Update counters & stage pills
+      const counter = document.getElementById('tour-step-counter');
+      if (counter) counter.textContent = `Step ${currentStep + 1} of 4`;
+
+      for (let i = 0; i < 4; i++) {
+        const pill = document.getElementById(`tour-pill-${i}`);
+        if (!pill) continue;
+        if (i === currentStep) {
+          pill.className = "px-2.5 py-1 rounded text-[11px] font-mono transition bg-cyan-400 text-slate-950 font-bold shadow-sm";
+        } else {
+          pill.className = "px-2.5 py-1 rounded text-[11px] font-mono transition bg-[#162030] text-slate-400 hover:text-slate-200 border border-[#1f2a3c]";
+        }
+      }
+
+      // Update HUD elements
+      const hudLabel = document.getElementById('tour-hud-label');
+      if (hudLabel) hudLabel.textContent = data.hudLabel;
+
+      const hudDot = document.getElementById('tour-hud-dot');
+      if (hudDot) hudDot.className = `w-1.5 h-1.5 rounded-full ${data.hudDot}`;
+
+      // Update Telemetry Metrics
+      const mYield = document.getElementById('tour-metric-yield');
+      if (mYield) {
+        mYield.textContent = data.yield;
+        mYield.className = `text-xs font-bold font-mono mt-0.5 ${data.yieldColor}`;
+      }
+
+      const mScrap = document.getElementById('tour-metric-scrap');
+      if (mScrap) {
+        mScrap.textContent = data.scrap;
+        mScrap.className = `text-xs font-bold font-mono mt-0.5 ${data.scrapColor}`;
+      }
+
+      const mPierce = document.getElementById('tour-metric-pierce');
+      if (mPierce) mPierce.textContent = data.pierce;
+
+      const mTime = document.getElementById('tour-metric-time');
+      if (mTime) mTime.textContent = data.time;
+
+      // Update Narrative
+      const title = document.getElementById('tour-stage-title');
+      if (title) title.textContent = data.title;
+
+      const badge = document.getElementById('tour-stage-badge');
+      if (badge) {
+        badge.textContent = data.badge;
+        badge.className = `text-[10px] font-mono ${data.badgeColor}`;
+      }
+
+      const desc = document.getElementById('tour-stage-desc');
+      if (desc) desc.textContent = data.desc;
+
+      // Update SVG Diagram
+      const bPath = document.getElementById('tour-part-b-path');
+      if (bPath) bPath.setAttribute('d', data.bPath);
+
+      const bLabel = document.getElementById('tour-part-b-label');
+      if (bLabel) {
+        bLabel.setAttribute('x', data.bLabelX);
+        bLabel.setAttribute('y', data.bLabelY);
+        bLabel.textContent = data.bLabel;
+      }
+
+      const seam = document.getElementById('tour-shared-seam');
+      if (seam) seam.style.opacity = data.seamOpacity;
+
+      const laser = document.getElementById('tour-laser-head');
+      if (laser) laser.style.opacity = data.laserOpacity;
+
+      const watermark = document.getElementById('tour-svg-watermark');
+      if (watermark) {
+        watermark.textContent = data.watermark;
+        watermark.setAttribute('fill', data.watermarkColor);
+      }
+    }
+
+    function changeTourStep(delta) {
+      setTourStep(currentStep + delta);
+    }
+
+    function toggleTourAutoplay() {
+      const btnText = document.getElementById('tour-play-text');
+      const btnIcon = document.getElementById('tour-play-icon');
+
+      if (autoPlayInterval) {
+        clearInterval(autoPlayInterval);
+        autoPlayInterval = null;
+        if (btnText) btnText.textContent = "Auto-Play Tour";
+        if (btnIcon) btnIcon.textContent = "▶";
+      } else {
+        autoPlayInterval = setInterval(() => {
+          changeTourStep(1);
+        }, 3200);
+        if (btnText) btnText.textContent = "Pause Auto-Play";
+        if (btnIcon) btnIcon.textContent = "❚❚";
+      }
+    }
+  </script>
+</body></html>

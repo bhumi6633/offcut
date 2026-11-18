@@ -8,7 +8,7 @@ Install Python 3.12, uv, CMake 3.20 or newer, and a C++20 compiler. From the rep
 
 ```sh
 uv --directory apps/api sync --locked
-uv --directory apps/api run --locked python -m uvicorn offcut_api.main:app --host 127.0.0.1 --port 8000
+uv --directory apps/api run --locked python -m uvicorn offcut_api.web:app --host 127.0.0.1 --port 8000
 ```
 
 In another terminal, submit the 100 × 60 mm sample:
@@ -20,11 +20,13 @@ curl -fsS -H 'Content-Type: application/json' \
   http://127.0.0.1:8000/api/geometry/inspect
 ```
 
-Expect 6,000 mm², bounds from (0, 0) to (100, 60) mm, and 4 vertices. The local API serves OpenAPI docs at `http://127.0.0.1:8000/docs`. The approved frontend source is pending. The API can be used directly with the examples below.
+Expect 6,000 mm², bounds from (0, 0) to (100, 60) mm, and 4 vertices. The local API serves OpenAPI docs at `http://127.0.0.1:8000/docs`. Open `http://127.0.0.1:8000/` for the static frontend. The same local server serves the API. To run the API alone, use `offcut_api.main:app` in the Uvicorn command.
 
 ## Import a DXF part
 
-With the API running, send one multipart `file` field. Try the 100 × 60 mm rectangle and the unitless fixture. The unitless fixture returns `missing_units` until you resend the same file with `units=mm` or `units=in`.
+From the homepage, open **About Offcut → Try It Now → Import DXF Part Files**. In the workspace, click **Import Profile (DXF)** or drop a file on that control. For a unitless file, choose millimetres or inches and select **Retry import**. Select a part in the queue to view its outline, then open **Part inspector** for measurements. Imported parts and selection persist in session storage for the current tab. Closing the tab normally clears that temporary state.
+
+To use the API directly, send one multipart `file` field. Try the 100 × 60 mm rectangle and the unitless fixture. The unitless fixture returns `missing_units` until you resend the same file with `units=mm` or `units=in`.
 
 ```sh
 curl -fsS -F 'file=@fixtures/dxf/rectangle.dxf' http://127.0.0.1:8000/api/parts/import-dxf
@@ -52,3 +54,10 @@ uv --directory apps/api run --locked python -m pytest
 ```
 
 See [the polygon contract](docs/geometry.md) and [the repository architecture](docs/architecture.md).
+
+With Offcut running locally, use Node.js 20 or newer and Chrome to run the frontend regression checks:
+
+```sh
+npm ci --prefix tests/web
+npm --prefix tests/web test
+```

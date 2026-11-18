@@ -1,0 +1,32 @@
+[data-page-hidden]{display:none!important}
+.offcut-subnav{display:flex;align-items:center;gap:8px;padding:12px 24px;margin:0 0 8px;overflow-x:auto;border-bottom:1px solid #323538}
+.offcut-subnav a{white-space:nowrap;text-decoration:none}
+.offcut-subnav a:focus-visible{outline:2px solid #00d2ff;outline-offset:3px}
+[data-page-group="workspace"][data-page-view="layout"] [data-page-panels="layout"]:nth-of-type(2){grid-column:span 9/span 9}
+[data-page-group="workspace"] [data-page-panels="inspector"]{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:1100px;width:100%;margin:auto}
+[data-page-group="workspace"] [data-page-panels="inspector"]>div:last-child{grid-column:1/-1}
+[data-page-group="solver"] [data-page-panels="settings"],[data-page-group="solver"] [data-page-panels="diagnostics"]{grid-column:1/-1}
+[data-page-group="solver"] [data-page-panels="settings"]{max-width:900px;width:100%;margin:auto;display:grid;grid-template-columns:1fr 1fr;align-items:start}
+[data-page-group="solver"] .sticky{position:static}
+[data-page-group="toolpath"] [data-page-panels]{grid-column:1/-1}
+[data-page-group="toolpath"] [data-page-panels="code"]{max-width:1100px;width:100%;margin:auto;display:grid;grid-template-columns:1fr 1.4fr;align-items:start}
+[data-page-panels="code"]>div:nth-child(1){grid-column:1;grid-row:1}
+[data-page-panels="code"]>div:nth-child(2){grid-column:1;grid-row:2}
+[data-page-panels="code"]>div:nth-child(3){grid-column:2;grid-row:1/4}
+[data-page-panels="code"]>div:nth-child(4){grid-column:1;grid-row:3}
+[data-page-group="stock"] [data-page-panels="library"],[data-page-group="stock"] [data-page-panels="register"]{grid-column:1/-1}
+[data-page-group="stock"] [data-page-panels="register"]{max-width:1050px;width:100%;margin:auto;display:grid;grid-template-columns:1.5fr 1fr;align-items:start}
+#post-processor-modal.hidden{display:none!important}
+@media(max-width:1023px){
+ [data-page-group="workspace"][data-page-view="layout"] [data-page-panels="layout"]:nth-of-type(2){grid-column:1/-1}
+ .offcut-subnav{padding:10px 12px;gap:4px}
+}
+@media(max-width:700px){
+ [data-page-panels="inspector"],[data-page-panels="settings"],[data-page-panels="code"],[data-page-panels="register"]{grid-template-columns:1fr!important}
+ [data-page-panels="code"]>div{grid-column:1!important;grid-row:auto!important}
+}
+#dxf-status[hidden],#dxf-units[hidden],#dxf-parts[hidden],#dxf-preview[hidden],#dxf-inspector[hidden],[data-dxf-demo][hidden]{display:none!important}
+#dxf-upload[data-drag-over]{outline:2px solid #00d2ff;outline-offset:2px}
+.offcut-dxf-outline{display:block;height:clamp(220px,55vh,540px)}
+#dxf-inspector{grid-column:1/-1}
+[data-dxf-demo-footer][hidden]{display:flex!important;visibility:hidden}

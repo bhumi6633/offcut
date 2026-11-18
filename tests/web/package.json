@@ -1,0 +1,10 @@
+{
+  "name": "offcut-web-checks",
+  "private": true,
+  "scripts": {
+    "test": "node check.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}

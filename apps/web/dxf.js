@@ -1,0 +1,201 @@
+const storageKey = "offcut-imported-parts";
+const byId = (id) => document.getElementById(id);
+const uploadButton = byId("dxf-upload");
+const fileInput = byId("dxf-file");
+const status = byId("dxf-status");
+const unitsForm = byId("dxf-units");
+const unitChoice = byId("dxf-unit-choice");
+const queue = byId("dxf-parts");
+const preview = byId("dxf-preview");
+const inspector = byId("dxf-inspector");
+const demos = document.querySelectorAll("[data-dxf-demo]");
+const outline = byId("dxf-outline");
+const formatter = new Intl.NumberFormat("en", { maximumSignificantDigits: 9 });
+
+let state = restoreParts();
+let pendingFile = null;
+let activeRequest = null;
+
+function restoreParts() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(storageKey) || "null");
+    if (Array.isArray(saved?.parts)) return saved;
+  } catch {
+    // Continue with page-local state when session storage is unavailable.
+  }
+  return { parts: [], selected: null };
+}
+
+function saveParts() {
+  try {
+    sessionStorage.setItem(storageKey, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function announce(message, isError = false) {
+  status.hidden = !message;
+  status.classList.toggle("text-error", isError);
+  status.classList.toggle("text-on-surface-variant", !isError);
+  status.textContent = message;
+}
+
+function selectPart(index) {
+  activeRequest?.abort();
+  activeRequest = null;
+  pendingFile = null;
+  uploadButton.removeAttribute("aria-busy");
+  unitsForm.hidden = true;
+  state.selected = index;
+  const saved = saveParts();
+  announce(saved ? "" : "Session storage is unavailable. The selection is temporary.", !saved);
+  render();
+}
+
+function queueButton(label, index, selected) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "bg-surface-container p-space-sm rounded shadow-sm text-left break-all hover:bg-surface-container-high";
+  button.classList.toggle("text-secondary-fixed", selected);
+  button.setAttribute("aria-pressed", String(selected));
+  button.textContent = label;
+  button.addEventListener("click", () => {
+    selectPart(index);
+    // The queue is rebuilt when the selection changes.
+    queue.children[index ?? state.parts.length]?.focus();
+  });
+  return button;
+}
+
+function render() {
+  const part = state.parts[state.selected];
+  queue.hidden = state.parts.length === 0;
+  queue.replaceChildren();
+  state.parts.forEach((item, index) => {
+    queue.append(queueButton(item.filename + " · Imported DXF", index, index === state.selected));
+  });
+  if (state.parts.length) {
+    queue.append(queueButton("Show demo layout", null, !part));
+  }
+  preview.hidden = inspector.hidden = !part;
+  demos.forEach((element) => { element.hidden = Boolean(part); });
+  byId("dxf-queue-label").textContent = part ? "IMPORTED DXF" : "DEMO QUEUE (4 ENTRIES)";
+  if (!part) return;
+
+  byId("dxf-preview-filename").textContent = part.filename;
+  byId("dxf-inspector-filename").textContent = part.filename;
+  byId("dxf-area").textContent = formatter.format(part.area_mm2) + " mm²";
+  byId("dxf-vertices").textContent = formatter.format(part.vertex_count);
+  byId("dxf-width").textContent = formatter.format(part.width_mm) + " mm";
+  byId("dxf-height").textContent = formatter.format(part.height_mm) + " mm";
+
+  const padding = Math.max(part.width_mm, part.height_mm) * 0.08;
+  outline.setAttribute("viewBox", [
+    -padding, -padding, part.width_mm + 2 * padding, part.height_mm + 2 * padding,
+  ].join(" "));
+  outline.querySelector("polygon").setAttribute("points",
+    part.outline_mm.map(([x, y]) => x + "," + (part.height_mm - y)).join(" "));
+}
+
+function importError(payload) {
+  const types = payload.details?.entity_types;
+  return payload.message + (types?.length ? " Found " + types.join(", ") + "." : "");
+}
+
+async function importFile(file, units) {
+  activeRequest?.abort();
+  activeRequest = null;
+  pendingFile = file;
+  unitsForm.hidden = true;
+  if (!units) unitChoice.value = "";
+  if (file.size > 5 * 1024 * 1024) {
+    uploadButton.removeAttribute("aria-busy");
+    announce("The DXF file exceeds 5 MiB.", true);
+    return;
+  }
+
+  const request = new AbortController();
+  activeRequest = request;
+  uploadButton.setAttribute("aria-busy", "true");
+  announce("Uploading and inspecting " + file.name + "…");
+  const form = new FormData();
+  form.append("file", file);
+  if (units) form.append("units", units);
+
+  try {
+    const response = await fetch("/api/parts/import-dxf", {
+      method: "POST", body: form, signal: request.signal,
+    });
+    const payload = await response.json();
+    if (request !== activeRequest) return;
+    if (!response.ok) {
+      if (typeof payload.message !== "string") throw new Error("Unexpected API response");
+      if (payload.code === "missing_units") unitsForm.hidden = false;
+      announce(importError(payload), payload.code !== "missing_units");
+      return;
+    }
+
+    state.parts.push(payload);
+    state.selected = state.parts.length - 1;
+    pendingFile = null;
+    const saved = saveParts();
+    render();
+    announce(saved ? "Imported " + payload.filename + "." : "Imported " + payload.filename +
+      ". Session storage is unavailable. This part will be lost on navigation.");
+  } catch {
+    if (request === activeRequest) {
+      announce("The import API is unavailable. Start Offcut locally and retry.", true);
+    }
+  } finally {
+    if (request === activeRequest) {
+      activeRequest = null;
+      uploadButton.removeAttribute("aria-busy");
+    }
+  }
+}
+
+uploadButton.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", () => {
+  const file = fileInput.files[0];
+  fileInput.value = "";
+  if (file) importFile(file);
+});
+unitsForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (pendingFile && unitChoice.value) importFile(pendingFile, unitChoice.value);
+});
+uploadButton.addEventListener("dragover", (event) => {
+  if (!event.dataTransfer.types.includes("Files")) return;
+  event.preventDefault();
+  event.dataTransfer.dropEffect = "copy";
+  uploadButton.setAttribute("data-drag-over", "");
+});
+uploadButton.addEventListener("dragleave", (event) => {
+  if (!uploadButton.contains(event.relatedTarget)) uploadButton.removeAttribute("data-drag-over");
+});
+uploadButton.addEventListener("drop", (event) => {
+  event.preventDefault();
+  uploadButton.removeAttribute("data-drag-over");
+  const file = event.dataTransfer.files[0];
+  if (file) importFile(file);
+});
+window.addEventListener("pagehide", clearPendingImport);
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    state = restoreParts();
+    render();
+  }
+});
+
+function clearPendingImport() {
+  activeRequest?.abort();
+  activeRequest = null;
+  uploadButton.removeAttribute("aria-busy");
+  pendingFile = null;
+  unitsForm.hidden = true;
+  announce("");
+}
+
+render();
