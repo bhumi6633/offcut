@@ -184,49 +184,69 @@ def solve_on_remnant(request: NestingRequest, region: StockRegion) -> IrregularR
     )
 
 
+def capture_inputs(connection, job_id: UUID, data: RunRequest):
+    job = read_job(connection, job_id, lock=True)
+    require_revision({"revision": job.revision}, data.revision)
+    stock = compatible_stock(connection, job.stock_id, job, lock=True)
+    try:
+        request = nesting_input(job, stock)
+    except ValidationError as error:
+        raise PersistenceError(422, "invalid_request", error.errors()[0]["msg"]) from error
+    region = stock_region(stock) if stock is not None else None
+    if region is not None and region.kind == "polygon" and data.mode == "baseline":
+        raise PersistenceError(422, "baseline_not_applicable", "Shelf baseline applies to rectangles. Use the contour solve.")
+    snapshot, fingerprint = build_snapshot(job, request, stock, data.mode)
+    return request, region, snapshot, fingerprint
+
+
+def bounded_run_payload(snapshot, result):
+    snapshot_text = canonical_json(snapshot)
+    result_text = canonical_json(result.model_dump(mode="json"))
+    if len(snapshot_text) + len(result_text) > MAX_SAVED_BYTES:
+        raise PersistenceError(413, "snapshot_too_large", "The validated run exceeds the saved snapshot size limit.")
+    return snapshot_text, result_text
+
+
+def persist_run(connection, snapshot, fingerprint, mode, payload, operation_id=None, *, attach=True):
+    job = snapshot["job"]
+    job_id = UUID(job["id"])
+    stock = snapshot["stock"]
+    stock_id = UUID(stock["id"]) if stock else None
+    latest = read_job_row(connection, job_id, lock=True)
+    current_stock = read_stock(connection, stock_id, lock=True) if stock_id else None
+    stale = latest["revision"] != job["revision"] or (
+        current_stock is not None and (
+            current_stock["revision"] != stock["revision"] or current_stock["status"] != "available"
+        )
+    )
+    run_id = uuid4()
+    snapshot_text, result_text = payload
+    connection.execute(text("""
+        INSERT INTO saved_runs (id, job_id, job_revision, stock_id, stock_revision, fingerprint,
+            mode, snapshot, result, stale_at_creation, solve_operation_id)
+        VALUES (:id, :job, :job_revision, :stock, :stock_revision, :fingerprint,
+            :mode, CAST(:snapshot AS jsonb), CAST(:result AS jsonb), :stale, :operation)
+    """), {
+        "id": run_id, "job": job_id, "job_revision": job["revision"], "stock": stock_id,
+        "stock_revision": stock["revision"] if stock else None, "fingerprint": fingerprint,
+        "mode": mode, "snapshot": snapshot_text, "result": result_text, "stale": stale,
+        "operation": operation_id,
+    })
+    if not stale and attach:
+        connection.execute(text("UPDATE jobs SET current_run_id=:run WHERE id=:job"), {"run": run_id, "job": job_id})
+    return read_run(connection, job_id, run_id)
+
+
 @router.post("/{job_id}/runs", response_model=SavedRun, status_code=201)
 def solve_job(job_id: UUID, data: RunRequest):
     with transaction() as connection:
-        job = read_job(connection, job_id, lock=True)
-        require_revision({"revision": job.revision}, data.revision)
-        stock = compatible_stock(connection, job.stock_id, job, lock=True)
-        try:
-            request = nesting_input(job, stock)
-        except ValidationError as error:
-            raise PersistenceError(422, "invalid_request", error.errors()[0]["msg"]) from error
-        region = stock_region(stock) if stock is not None else None
-        if region is not None and region.kind == "polygon" and data.mode == "baseline":
-            raise PersistenceError(422, "baseline_not_applicable", "Shelf baseline applies to rectangles. Use the contour solve.")
-        snapshot, fingerprint = build_snapshot(job, request, stock, data.mode)
-
+        request, region, snapshot, fingerprint = capture_inputs(connection, job_id, data)
     if region is not None and region.kind == "polygon":
         outcome = solve_on_remnant(request, region)
     else:
         outcome = compare(request) if data.mode == "comparison" else solve(request)
     if isinstance(outcome, JSONResponse):
         return outcome
-    snapshot_text = canonical_json(snapshot)
-    result_text = canonical_json(outcome.model_dump(mode="json"))
-    if len(snapshot_text) + len(result_text) > MAX_SAVED_BYTES:
-        raise PersistenceError(413, "snapshot_too_large", "The validated run exceeds the saved snapshot size limit.")
-
+    payload = bounded_run_payload(snapshot, outcome)
     with transaction() as connection:
-        latest = read_job_row(connection, job_id, lock=True)
-        current_stock = read_stock(connection, job.stock_id, lock=True) if job.stock_id else None
-        stale = latest["revision"] != job.revision or (
-            current_stock is not None and current_stock["revision"] != stock["revision"]
-        )
-        run_id = uuid4()
-        connection.execute(text("""
-            INSERT INTO saved_runs (id, job_id, job_revision, stock_id, stock_revision, fingerprint,
-                mode, snapshot, result, stale_at_creation)
-            VALUES (:id, :job, :job_revision, :stock, :stock_revision, :fingerprint,
-                :mode, CAST(:snapshot AS jsonb), CAST(:result AS jsonb), :stale)
-        """), {
-            "id": run_id, "job": job_id, "job_revision": job.revision, "stock": job.stock_id,
-            "stock_revision": stock["revision"] if stock else None, "fingerprint": fingerprint,
-            "mode": data.mode, "snapshot": snapshot_text, "result": result_text, "stale": stale,
-        })
-        if not stale:
-            connection.execute(text("UPDATE jobs SET current_run_id=:run WHERE id=:job"), {"run": run_id, "job": job_id})
-        return read_run(connection, job_id, run_id)
+        return persist_run(connection, snapshot, fingerprint, data.mode, payload)

@@ -16,6 +16,7 @@ from .stock import router as stock_router
 from .errors import ValidationError, ValidationIssue
 from .inspection import Inspection, PolygonVertices
 from .nesting import router as nesting_router
+from .operations import router as operations_router
 from .parts import router as parts_router
 
 
@@ -35,6 +36,7 @@ app.include_router(stock_router)
 app.include_router(jobs_router)
 app.include_router(runs_router)
 app.include_router(remnants_router)
+app.include_router(operations_router)
 app.add_exception_handler(PersistenceError, persistence_error)
 
 
@@ -59,7 +61,7 @@ def health() -> Health:
 def ready() -> Health:
     with transaction() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
-        if revision != "0007_irregular_stock":
+        if revision != "0008_solve_operations":
             raise unavailable()
     return Health()
 
