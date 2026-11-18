@@ -70,7 +70,28 @@
 </div>
 </div>
 </section>
-<!-- Filter Console & Spatial Query Bar --><section class="p-gutter" data-page-panels="library">
+<section class="p-gutter" data-page-panels="library">
+  <div class="bg-surface-container-low rounded p-space-md flex flex-col gap-space-md">
+    <div class="flex flex-wrap items-center justify-between gap-space-sm">
+      <h2 class="font-headline-md text-headline-md text-on-surface">Stock library</h2>
+      <a class="rounded bg-primary-container text-on-primary p-2" href="stock-register.html">Register sheet</a>
+    </div>
+    <form id="stock-filters" class="flex flex-wrap gap-space-sm items-end">
+      <label>Material grade <input class="planning-field" name="grade" maxlength="80"></label>
+      <label>Thickness (mm) <input class="planning-field" name="thickness_mm" type="number" min="0.001" max="1000" step="0.001"></label>
+      <label>Location <input class="planning-field" name="location" maxlength="120"></label>
+      <label>Availability <select class="planning-field" name="status"><option value="">All</option><option value="available">Available</option><option value="archived">Archived</option></select></label>
+      <button class="planning-action" type="submit">Filter sheets</button>
+    </form>
+    <p id="stock-status" role="status" class="text-on-surface-variant"></p>
+    <div id="stock-list" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-space-md"></div>
+    <div class="flex gap-space-sm">
+      <button id="stock-previous" class="planning-action" type="button" hidden>Previous page</button>
+      <button id="stock-next" class="planning-action" type="button" hidden>Next page</button>
+    </div>
+  </div>
+</section>
+<!-- Filter Console & Spatial Query Bar --><section class="p-gutter" data-page-panels="library" data-page-hidden>
 <div class="bg-surface-container p-space-sm rounded flex flex-wrap items-center justify-between gap-space-sm">
 <div class="flex flex-wrap items-center gap-space-sm flex-1 min-w-[280px]">
 <!-- Search Plate ID -->
@@ -131,7 +152,7 @@
 </div>
 </div>
 </section>
-<!-- Main Remnant Grid & Digital Twin Workstation --><section class="p-gutter pt-0 grid grid-cols-1 lg:grid-cols-12 gap-gutter" data-page-panels="library register">
+<!-- Main Remnant Grid & Digital Twin Workstation --><section class="p-gutter pt-0 grid grid-cols-1 lg:grid-cols-12 gap-gutter" data-page-panels="library register" data-page-hidden>
 <!-- Remnant Cards Grid (8 cols on desktop) --><div class="lg:col-span-8 flex flex-col gap-space-md" data-page-panels="library">
 <div class="flex items-center justify-between">
 <div class="flex items-center gap-space-xs font-mono-coordinate text-mono-coordinate">
@@ -648,4 +669,4 @@
       }
     });
   </script>
-</div></main></div><footer class="fixed bottom-0 left-0 right-0 h-10 bg-surface-container-lowest z-50 px-gutter flex items-center justify-between border-t border-surface-container shadow-[0_-1px_6px_rgba(0,0,0,0.5)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm font-mono-coordinate text-mono-coordinate text-on-surface-variant"><span class="text-outline">COORDINATES:</span><span class="text-secondary">X: 142.08 mm</span><span class="text-secondary">Y: 88.45 mm</span><span class="text-outline">Z: 1.20 mm</span></div><div class="h-4 w-px bg-surface-container-highest hidden sm:block"></div><div class="hidden sm:flex items-center gap-space-xs font-mono-coordinate text-mono-coordinate"><span class="text-outline">STOCK YIELD:</span><span class="text-secondary-fixed-dim font-bold">89.42%</span><span class="text-on-surface-variant">[HIGH-DENSITY]</span></div><div class="h-4 w-px bg-surface-container-highest hidden md:block"></div><div class="hidden md:flex items-center gap-space-xs font-mono-coordinate text-mono-coordinate"><span class="text-outline">PIERCE COUNT:</span><span class="text-tertiary font-bold">148 PIERCES</span><span class="text-outline">// CYCLE: 04m 12s</span></div></div><div class="flex items-center gap-space-md font-mono-coordinate text-mono-coordinate text-on-surface-variant"><div class="hidden lg:flex items-center gap-space-sm"><span class="px-1.5 py-0.5 bg-surface-container text-on-surface rounded border border-surface-container-highest">⌘K</span><span>Commands</span><span class="px-1.5 py-0.5 bg-surface-container text-on-surface rounded border border-surface-container-highest">Space</span><span>Pan</span><span class="px-1.5 py-0.5 bg-surface-container text-on-surface rounded border border-surface-container-highest">R</span><span>Rotate 90°</span></div><div class="flex items-center gap-1 text-secondary-container"><span class="material-symbols-outlined text-[13px]">check_circle</span><span class="text-mono-coordinate font-mono-coordinate">READY</span></div></div></footer><script src="pages.js"></script></body></html>
+</div></main></div><footer class="fixed bottom-0 left-0 right-0 h-10 bg-surface-container-lowest z-50 px-gutter flex items-center justify-between border-t border-surface-container shadow-[0_-1px_6px_rgba(0,0,0,0.5)]"><span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">RECTANGULAR STOCK INVENTORY</span></footer><script src="pages.js"></script><script src="stock.js" type="module"></script></body></html>
