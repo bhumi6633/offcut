@@ -1,6 +1,7 @@
 #include "geometry.hpp"
 #include "contour_search.hpp"
 #include "nesting.hpp"
+#include "remnants.hpp"
 
 #include <array>
 #include <vector>
@@ -61,6 +62,9 @@ PYBIND11_MODULE(offcut_engine, module) {
         }), py::arg("width_mm"), py::arg("height_mm"), py::arg("edge_margin_mm"),
             py::arg("part_spacing_mm"), py::arg("parts"));
     py::class_<Placement>(module, "Placement")
+        .def(py::init([](std::string part, std::string instance, int rotation, double x, double y, const Coordinates& points) {
+            return Placement{std::move(part), std::move(instance), rotation, x, y, to_points(points)};
+        }))
         .def_readonly("part_id", &Placement::part_id)
         .def_readonly("instance_id", &Placement::instance_id)
         .def_readonly("rotation_deg", &Placement::rotation_deg)
@@ -68,10 +72,12 @@ PYBIND11_MODULE(offcut_engine, module) {
         .def_readonly("y_mm", &Placement::y_mm)
         .def_readonly("outline_mm", &Placement::outline_mm);
     py::class_<Unplaced>(module, "Unplaced")
+        .def(py::init<std::string, std::string, std::string>())
         .def_readonly("part_id", &Unplaced::part_id)
         .def_readonly("instance_id", &Unplaced::instance_id)
         .def_readonly("reason", &Unplaced::reason);
     py::class_<Layout>(module, "Layout")
+        .def(py::init<std::vector<Placement>, std::vector<Unplaced>>())
         .def_readonly("placements", &Layout::placements)
         .def_readonly("unplaced", &Layout::unplaced)
         .def_readonly("solve_duration_ms", &Layout::solve_duration_ms);
@@ -109,4 +115,34 @@ PYBIND11_MODULE(offcut_engine, module) {
     module.def("solve_shelves", &solve_shelves, py::arg("request"), py::call_guard<py::gil_scoped_release>());
     module.def("validate_layout", &validate_layout, py::arg("request"), py::arg("layout"),
                py::call_guard<py::gil_scoped_release>());
+
+    py::class_<MaterialRegion>(module, "MaterialRegion")
+        .def(py::init([](const Coordinates& outer, const std::vector<Coordinates>& holes) {
+            MaterialRegion result;
+            result.outer = to_points(outer);
+            for (const auto& hole : holes) result.holes.push_back(to_points(hole));
+            return result;
+        }))
+        .def_readonly("outer", &MaterialRegion::outer)
+        .def_readonly("holes", &MaterialRegion::holes)
+        .def_readonly("area_mm2", &MaterialRegion::area_mm2)
+        .def_readonly("bounds_mm", &MaterialRegion::bounds_mm);
+    py::class_<NominalRemainder>(module, "NominalRemainder")
+        .def_readonly("components", &NominalRemainder::components)
+        .def_readonly("stock_area_mm2", &NominalRemainder::stock_area_mm2)
+        .def_readonly("occupied_area_mm2", &NominalRemainder::occupied_area_mm2)
+        .def_readonly("remainder_area_mm2", &NominalRemainder::remainder_area_mm2)
+        .def_readonly("area_tolerance_mm2", &NominalRemainder::area_tolerance_mm2);
+    py::class_<RetainedInput>(module, "RetainedInput")
+        .def(py::init([](const Coordinates& outline, int rotation, double x, double y) {
+            return RetainedInput{to_points(outline), rotation, {x, y}};
+        }));
+    py::class_<RetainedPiece>(module, "RetainedPiece")
+        .def_readonly("outline", &RetainedPiece::outline)
+        .def_readonly("placed", &RetainedPiece::placed)
+        .def_readonly("area_mm2", &RetainedPiece::area_mm2)
+        .def_readonly("bounds_mm", &RetainedPiece::bounds_mm);
+    module.def("nominal_remainder", &nominal_remainder, py::call_guard<py::gil_scoped_release>());
+    module.def("validate_retained", &validate_retained, py::call_guard<py::gil_scoped_release>());
+
 }
