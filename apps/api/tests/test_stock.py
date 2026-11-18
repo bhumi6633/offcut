@@ -20,7 +20,8 @@ def stock_data(**overrides):
 
 
 def test_stock_lifecycle_and_revision(migrated_database):
-    data = stock_data()
+    rack = f"Rack A {uuid4()}"
+    data = stock_data(location=rack)
     response = client.post("/api/stock", json=data)
     assert response.status_code == 201
     stock = response.json()
@@ -30,7 +31,7 @@ def test_stock_lifecycle_and_revision(migrated_database):
     endpoint = "/api/stock/" + stock["id"]
     assert client.get(endpoint).json() == stock
     filtered = client.get("/api/stock", params={
-        "grade": "s235", "thickness_mm": "1.25", "location": "rack a", "status": "available",
+        "grade": "s235", "thickness_mm": "1.25", "location": rack.lower(), "status": "available",
     }).json()
     assert stock in filtered
     assert client.post("/api/stock", json=data).json()["code"] == "duplicate_stock_code"
