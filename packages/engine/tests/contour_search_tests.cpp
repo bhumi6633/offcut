@@ -1,4 +1,5 @@
 #include "contour_search.hpp"
+#include <stdexcept>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -65,4 +66,14 @@ TEST_CASE("Contour spacing, partial fits and rotation retain honest recommendati
     CHECK(rotated.contour.layout.placements[0].rotation_deg == 90);
     CHECK(rotated.contour.validation.violations.empty());
     CHECK(rotated.recommended_algorithm == "shelf_baseline_v1");
+}
+
+TEST_CASE("Native solve control reports work and cooperatively stops a cancelled solve") {
+    SolveControl control;
+    const auto result = compare_layouts(interlocking(), {2000, 24000, 5000}, &control);
+    CHECK(control.candidate_evaluations() == result.contour.candidate_evaluations);
+    CHECK(control.completed_strategy_passes() == 4);  // Shelf and the three contour orders.
+    control.request_cancel();
+    CHECK_THROWS_AS(compare_layouts(interlocking(), {}, &control), std::runtime_error);
+    CHECK_THROWS_AS(solve_shelves(interlocking(), &control), std::runtime_error);
 }

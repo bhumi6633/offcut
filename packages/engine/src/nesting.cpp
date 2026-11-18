@@ -107,7 +107,8 @@ bool fits(double extent, double available) {
 
 }  // namespace
 
-Layout solve_shelves(const NestingRequest& request) {
+Layout solve_shelves(const NestingRequest& request, SolveControl* control) {
+    if (control) control->checkpoint();
     if (!request.stock_outline_mm.empty()) throw std::invalid_argument("Shelf baseline requires rectangular stock.");
     const auto start = std::chrono::steady_clock::now();
     const auto parts = inspect_request(request);
@@ -137,6 +138,7 @@ Layout solve_shelves(const NestingRequest& request) {
     std::vector<Shelf> shelves;
     Layout result;
     for (const auto& instance : instances) {
+        if (control) control->checkpoint();
         const auto& part = *instance.part;
         const auto id = instance_id(part.source, instance.index);
         const auto candidates = orientations(part);
@@ -178,6 +180,10 @@ Layout solve_shelves(const NestingRequest& request) {
             result.unplaced.push_back({part.source.part_id, id,
                 fits_empty ? "not_placed_by_baseline" : "exceeds_sheet_bounds"});
         }
+    }
+    if (control) {
+        control->checkpoint();
+        control->record_pass();
     }
     result.solve_duration_ms = std::chrono::duration<double, std::milli>(
         std::chrono::steady_clock::now() - start).count();

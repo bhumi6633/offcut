@@ -108,15 +108,21 @@ PYBIND11_MODULE(offcut_engine, module) {
         .def_readonly("shelf", &LayoutComparison::shelf)
         .def_readonly("contour", &LayoutComparison::contour)
         .def_readonly("recommended_algorithm", &LayoutComparison::recommended_algorithm);
-    module.def("compare_layouts", [](const NestingRequest& request) {
-        return compare_layouts(request);
-    }, py::arg("request"), py::call_guard<py::gil_scoped_release>());
+    py::class_<SolveControl>(module, "SolveControl")
+        .def(py::init<>())
+        .def("request_cancel", &SolveControl::request_cancel)
+        .def_property_readonly("candidate_evaluations", &SolveControl::candidate_evaluations)
+        .def_property_readonly("completed_strategy_passes", &SolveControl::completed_strategy_passes);
+    module.def("compare_layouts", [](const NestingRequest& request, SolveControl* control) {
+        return compare_layouts(request, {}, control);
+    }, py::arg("request"), py::arg("control") = nullptr, py::call_guard<py::gil_scoped_release>());
 
-    module.def("solve_irregular", [](const NestingRequest& request) {
-        return solve_irregular(request);
-    }, py::arg("request"), py::call_guard<py::gil_scoped_release>());
+    module.def("solve_irregular", [](const NestingRequest& request, SolveControl* control) {
+        return solve_irregular(request, {}, control);
+    }, py::arg("request"), py::arg("control") = nullptr, py::call_guard<py::gil_scoped_release>());
 
-    module.def("solve_shelves", &solve_shelves, py::arg("request"), py::call_guard<py::gil_scoped_release>());
+    module.def("solve_shelves", &solve_shelves, py::arg("request"), py::arg("control") = nullptr,
+               py::call_guard<py::gil_scoped_release>());
     module.def("validate_layout", &validate_layout, py::arg("request"), py::arg("layout"),
                py::call_guard<py::gil_scoped_release>());
 

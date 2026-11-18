@@ -23,11 +23,13 @@ constexpr std::size_t stock_vertex_limit = 128;
 struct Work {
     SearchBudget budget;
     Clock::time_point start;
+    SolveControl* control;
     std::size_t evaluated = 0;
     std::size_t constructed = 0;
     std::string stop = "completed";
 
     bool available() {
+        if (control) control->checkpoint();
         if (stop != "completed") return false;
         if (std::chrono::duration<double, std::milli>(Clock::now() - start).count() >= budget.deadline_ms) {
             stop = "deadline";
@@ -150,6 +152,7 @@ bool place_instance(Layout& layout, std::vector<Contour>& placed, const Instance
             return false;
         }
         ++work.evaluated;
+        if (work.control) work.control->record_candidate();
         const auto& local = orientations[rotation == 0 ? 0 : 1].second;
         const Point at{x / contour_scale, y / contour_scale};
         auto transformed = translate_contour(local, at);
@@ -184,14 +187,15 @@ Layout try_order(const NestingRequest& request, const std::vector<Instance>& ins
     return result;
 }
 
-StrategyResult search(const NestingRequest& request, SearchBudget budget) {
+StrategyResult search(const NestingRequest& request, SearchBudget budget, SolveControl* control) {
+    if (control) control->checkpoint();
     StrategyResult contour;
     const auto boundary = stock_boundary(request);
     const auto parts = inspect_request(request);
     std::vector<Instance> instances;
     std::vector<Orientations> shapes;
     const auto start = Clock::now();
-    Work work{budget, start};
+    Work work{budget, start, control};
     std::size_t requested = 0;
     for (const auto& part : parts) requested += part.source.quantity;
     if (requested > instance_limit ||
@@ -227,8 +231,10 @@ StrategyResult search(const NestingRequest& request, SearchBudget budget) {
         });
     };
     for (int order = 0; order < 3; ++order) {
+        if (control) control->checkpoint();
         sort_order(order);
         attempts.push_back(try_order(request, instances, shapes, boundary ? &*boundary : nullptr, work));
+        if (work.stop == "completed" && control) control->record_pass();
         if (work.stop != "completed" || (order < 2 && !work.available())) break;
     }
     const auto solve_ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
@@ -238,6 +244,7 @@ StrategyResult search(const NestingRequest& request, SearchBudget budget) {
 
     bool have_valid = false;
     for (auto& attempt : attempts) {
+        if (control) control->checkpoint();
         auto checked = validate_layout(request, attempt);
         if (!have_valid || (checked.violations.empty() && better(checked.metrics, contour.validation.metrics))) {
             contour.layout = std::move(attempt);
@@ -253,26 +260,27 @@ StrategyResult search(const NestingRequest& request, SearchBudget budget) {
         contour.search_complete = false;
         contour.stop_reason = "invalid_candidate_layout";
     }
+    if (control) control->checkpoint();
     contour.layout.solve_duration_ms = solve_ms;
     return contour;
 }
 
 }  // namespace
 
-LayoutComparison compare_layouts(const NestingRequest& request, SearchBudget budget) {
+LayoutComparison compare_layouts(const NestingRequest& request, SearchBudget budget, SolveControl* control) {
     LayoutComparison result;
-    result.shelf.layout = solve_shelves(request);
+    result.shelf.layout = solve_shelves(request, control);
     result.shelf.validation = validate_layout(request, result.shelf.layout);
-    result.contour = search(request, budget);
+    result.contour = search(request, budget, control);
     result.recommended_algorithm = result.contour.validation.violations.empty() &&
         better(result.contour.validation.metrics, result.shelf.validation.metrics)
         ? "contour_candidate_v1" : "shelf_baseline_v1";
     return result;
 }
 
-StrategyResult solve_irregular(const NestingRequest& request, SearchBudget budget) {
+StrategyResult solve_irregular(const NestingRequest& request, SearchBudget budget, SolveControl* control) {
     if (request.stock_outline_mm.empty()) throw std::invalid_argument("Irregular search requires a stock outline.");
-    return search(request, budget);
+    return search(request, budget, control);
 }
 
 }  // namespace offcut

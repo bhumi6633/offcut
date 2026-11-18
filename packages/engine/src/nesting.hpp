@@ -2,6 +2,8 @@
 
 #include "geometry.hpp"
 
+#include <atomic>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -81,7 +83,24 @@ struct LayoutValidation {
     double validation_duration_ms = 0;
 };
 
+class SolveControl {
+public:
+    void request_cancel() { cancelled_.store(true, std::memory_order_relaxed); }
+    void checkpoint() const {
+        if (cancelled_.load(std::memory_order_relaxed)) throw std::runtime_error("Solve cancelled.");
+    }
+    void record_candidate() { candidates_.fetch_add(1, std::memory_order_relaxed); }
+    void record_pass() { passes_.fetch_add(1, std::memory_order_relaxed); }
+    std::size_t candidate_evaluations() const { return candidates_.load(std::memory_order_relaxed); }
+    std::size_t completed_strategy_passes() const { return passes_.load(std::memory_order_relaxed); }
+
+private:
+    std::atomic<bool> cancelled_{false};
+    std::atomic<std::size_t> candidates_{0};
+    std::atomic<std::size_t> passes_{0};
+};
+
 LayoutValidation validate_layout(const NestingRequest& request, const Layout& layout);
-Layout solve_shelves(const NestingRequest& request);
+Layout solve_shelves(const NestingRequest& request, SolveControl* control = nullptr);
 
 }  // namespace offcut
