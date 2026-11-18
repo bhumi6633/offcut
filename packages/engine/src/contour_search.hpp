@@ -24,6 +24,7 @@ struct LayoutComparison {
     std::string recommended_algorithm;
 };
 
+StrategyResult solve_irregular(const NestingRequest& request, SearchBudget budget = {});
 LayoutComparison compare_layouts(const NestingRequest& request, SearchBudget budget = {});
 
 }  // namespace offcut

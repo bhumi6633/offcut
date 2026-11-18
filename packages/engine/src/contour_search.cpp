@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include <set>
+#include <stdexcept>
 #include <tuple>
 
 namespace offcut {
@@ -16,6 +17,8 @@ using Candidate = std::tuple<std::int64_t, std::int64_t, int>;
 constexpr std::size_t instance_limit = 24;
 constexpr std::size_t vertex_limit = 64;
 constexpr std::size_t vertex_sample = 8;
+constexpr std::size_t stock_vertex_sample = 16;
+constexpr std::size_t stock_vertex_limit = 128;
 
 struct Work {
     SearchBudget budget;
@@ -62,11 +65,12 @@ void mark_unplaced(Layout& layout, const Instance& instance, const Orientations&
     });
     const auto& part = instance.part->source;
     layout.unplaced.push_back({part.part_id, instance_id(part, instance.index),
-                               can_fit ? "not_placed_by_contour" : "exceeds_sheet_bounds"});
+                               !can_fit ? "exceeds_sheet_bounds" :
+                                   request.stock_outline_mm.empty() ? "not_placed_by_contour" : "not_placed_by_search"});
 }
 
 bool place_instance(Layout& layout, std::vector<Contour>& placed, const Instance& instance,
-                    const Orientations& orientations, const NestingRequest& request, Work& work) {
+                    const Orientations& orientations, const NestingRequest& request, const StockBoundary* boundary, Work& work) {
     const double margin = request.edge_margin_mm;
     const double spacing = request.part_spacing_mm;
     std::set<Candidate> candidates;
@@ -88,6 +92,34 @@ bool place_instance(Layout& layout, std::vector<Contour>& placed, const Instance
             return true;
         };
         if (!add(margin, margin)) return false;
+        if (boundary) {
+            const auto& stock = boundary->contour.points;
+            const auto stock_count = std::min(stock_vertex_sample, stock.size());
+            const auto shape_count = std::min(vertex_sample, shape.points.size());
+            for (std::size_t i = 0; i < stock_count; ++i) {
+                const auto a = stock[i * stock.size() / stock_count];
+                for (std::size_t j = 0; j < shape_count; ++j) {
+                    const auto b = shape.points[j * shape.points.size() / shape_count];
+                    const auto x = a.x - b.x;
+                    const auto y = a.y - b.y;
+                    if (!add(x, y)) return false;
+                    if (margin > 0) {
+                        for (int dy = -1; dy <= 1; ++dy) {
+                            for (int dx = -1; dx <= 1; ++dx) {
+                                if ((dx || dy) && !add(x + dx * margin, y + dy * margin)) return false;
+                            }
+                        }
+                    }
+                }
+            }
+            const double remaining_x = request.sheet.width_mm - 2 * margin - shape.bounds.max.x;
+            const double remaining_y = request.sheet.height_mm - 2 * margin - shape.bounds.max.y;
+            if (remaining_x >= 0 && remaining_y >= 0) {
+                for (int row = 0; row < 5; ++row)
+                    for (int column = 0; column < 5; ++column)
+                        if (!add(margin + remaining_x * column / 4, margin + remaining_y * row / 4)) return false;
+            }
+        }
         for (const auto& existing : placed) {
             const auto& bounds = existing.bounds;
             if (!add(bounds.max.x + spacing, margin) || !add(margin, bounds.max.y + spacing) ||
@@ -121,6 +153,7 @@ bool place_instance(Layout& layout, std::vector<Contour>& placed, const Instance
         const auto& local = orientations[rotation == 0 ? 0 : 1].second;
         const Point at{x / contour_scale, y / contour_scale};
         auto transformed = translate_contour(local, at);
+        if (boundary && stock_fit(*boundary, transformed, margin) != StockFit::inside) continue;
         bool feasible = true;
         for (const auto& neighbor : placed) {
             if (!work.available()) return false;
@@ -140,30 +173,29 @@ bool place_instance(Layout& layout, std::vector<Contour>& placed, const Instance
 }
 
 Layout try_order(const NestingRequest& request, const std::vector<Instance>& instances,
-                 const std::vector<Orientations>& shapes, Work& work) {
+                 const std::vector<Orientations>& shapes, const StockBoundary* boundary, Work& work) {
     Layout result;
     std::vector<Contour> placed;
     for (const auto& instance : instances) {
         const auto& orientations = shapes[instance.type];
-        if (!work.available() || !place_instance(result, placed, instance, orientations, request, work))
+        if (!work.available() || !place_instance(result, placed, instance, orientations, request, boundary, work))
             mark_unplaced(result, instance, orientations, request);
     }
     return result;
 }
 
-}  // namespace
-
-LayoutComparison compare_layouts(const NestingRequest& request, SearchBudget budget) {
-    LayoutComparison result;
-    result.shelf.layout = solve_shelves(request);
-    result.shelf.validation = validate_layout(request, result.shelf.layout);
-    auto& contour = result.contour;
+StrategyResult search(const NestingRequest& request, SearchBudget budget) {
+    StrategyResult contour;
+    const auto boundary = stock_boundary(request);
     const auto parts = inspect_request(request);
     std::vector<Instance> instances;
     std::vector<Orientations> shapes;
     const auto start = Clock::now();
     Work work{budget, start};
-    if (result.shelf.validation.metrics.requested_count > instance_limit ||
+    std::size_t requested = 0;
+    for (const auto& part : parts) requested += part.source.quantity;
+    if (requested > instance_limit ||
+        (boundary && boundary->contour.points.size() > stock_vertex_limit) ||
         std::ranges::any_of(parts, [](const auto& part) { return part.geometry.vertex_count > vertex_limit; })) {
         work.stop = "geometry_limit";
     }
@@ -196,8 +228,8 @@ LayoutComparison compare_layouts(const NestingRequest& request, SearchBudget bud
     };
     for (int order = 0; order < 3; ++order) {
         sort_order(order);
-        attempts.push_back(try_order(request, instances, shapes, work));
-        if (!work.available()) break;
+        attempts.push_back(try_order(request, instances, shapes, boundary ? &*boundary : nullptr, work));
+        if (work.stop != "completed" || (order < 2 && !work.available())) break;
     }
     const auto solve_ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
     contour.stop_reason = work.stop;
@@ -213,11 +245,34 @@ LayoutComparison compare_layouts(const NestingRequest& request, SearchBudget bud
             have_valid = contour.validation.violations.empty();
         }
     }
+    if (!have_valid && boundary) {
+        Layout fallback;
+        for (const auto& instance : instances) mark_unplaced(fallback, instance, shapes[instance.type], request);
+        contour.layout = std::move(fallback);
+        contour.validation = validate_layout(request, contour.layout);
+        contour.search_complete = false;
+        contour.stop_reason = "invalid_candidate_layout";
+    }
     contour.layout.solve_duration_ms = solve_ms;
-    result.recommended_algorithm = have_valid &&
-        better(contour.validation.metrics, result.shelf.validation.metrics)
+    return contour;
+}
+
+}  // namespace
+
+LayoutComparison compare_layouts(const NestingRequest& request, SearchBudget budget) {
+    LayoutComparison result;
+    result.shelf.layout = solve_shelves(request);
+    result.shelf.validation = validate_layout(request, result.shelf.layout);
+    result.contour = search(request, budget);
+    result.recommended_algorithm = result.contour.validation.violations.empty() &&
+        better(result.contour.validation.metrics, result.shelf.validation.metrics)
         ? "contour_candidate_v1" : "shelf_baseline_v1";
     return result;
+}
+
+StrategyResult solve_irregular(const NestingRequest& request, SearchBudget budget) {
+    if (request.stock_outline_mm.empty()) throw std::invalid_argument("Irregular search requires a stock outline.");
+    return search(request, budget);
 }
 
 }  // namespace offcut

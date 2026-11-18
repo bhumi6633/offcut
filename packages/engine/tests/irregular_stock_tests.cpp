@@ -1,4 +1,5 @@
 #include "nesting.hpp"
+#include "contour_search.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -44,4 +45,59 @@ TEST_CASE("Irregular validation checks the complete polygon and edge margin") {
         {{0,0},{100,0},{100,100},{70,100},{70,30},{30,30},{30,100},{0,100}}};
     CHECK(has(validate_layout(u, placed(80,10,10,60)), "outside_stock_region"));
     CHECK(validate_layout(u, placed(80,10,10,10)).violations.empty());
+}
+
+TEST_CASE("Irregular candidates find complete, partial and empty layouts under fixed budgets") {
+    const SearchBudget budget{2000, 24000, 5000};
+    auto request = l_stock(100,40);
+    const auto solved = solve_irregular(request, budget);
+    REQUIRE(solved.layout.placements.size() == 1);
+    CHECK(solved.validation.violations.empty());
+    CHECK(solved.validation.metrics.utilization_percent == 62.5);
+    const auto repeated = solve_irregular(request, budget);
+    CHECK(repeated.layout.placements == solved.layout.placements);
+    CHECK(repeated.candidate_evaluations == solved.candidate_evaluations);
+
+    request.parts[0].quantity = 2;
+    const auto partial = solve_irregular(request, budget);
+    CHECK(partial.layout.placements.size() == 1);
+    REQUIRE(partial.layout.unplaced.size() == 1);
+    CHECK(partial.layout.unplaced[0].reason == "not_placed_by_search");
+    const auto empty = solve_irregular(l_stock(60,60), budget);
+    CHECK(empty.layout.placements.empty());
+    CHECK(empty.validation.violations.empty());
+}
+
+TEST_CASE("Stock boundary candidates work with an exterior bounding-box origin and allowed rotation") {
+    const SearchBudget budget{2000, 24000, 5000};
+    NestingRequest triangle{{100,100},0,0,{{"part",rect(10,10),1,false}},
+        {{0,70},{70,0},{100,100}}};
+    const auto result = solve_irregular(triangle, budget);
+    REQUIRE(result.layout.placements.size() == 1);
+    CHECK(result.layout.placements[0].x_mm + result.layout.placements[0].y_mm > 0);
+    CHECK(result.validation.violations.empty());
+
+    NestingRequest arm{{100,40},0,0,{{"part",rect(40,100),1,true}},
+        {{0,0},{100,0},{100,40},{0,40}}};
+    const auto rotated = solve_irregular(arm, budget);
+    REQUIRE(rotated.layout.placements.size() == 1);
+    CHECK(rotated.layout.placements[0].rotation_deg == 90);
+    CHECK(rotated.validation.violations.empty());
+}
+
+TEST_CASE("Irregular search respects positive margin, spacing and work stops") {
+    auto request = l_stock(20,20,5);
+    request.part_spacing_mm = 5;
+    request.parts[0].quantity = 2;
+    const auto result = solve_irregular(request, {2000, 24000, 5000});
+    CHECK(result.layout.placements.size() == 2);
+    CHECK(result.validation.violations.empty());
+
+    for (const auto budget : {SearchBudget{1,24000,5000}, SearchBudget{2000,1,5000}, SearchBudget{2000,24000,0}}) {
+        const auto stopped = solve_irregular(request, budget);
+        CHECK_FALSE(stopped.search_complete);
+        CHECK(stopped.stop_reason != "completed");
+        CHECK(stopped.validation.violations.empty());
+        CHECK(stopped.layout.placements.size() + stopped.layout.unplaced.size() == 2);
+    }
 }

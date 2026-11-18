@@ -57,10 +57,10 @@ PYBIND11_MODULE(offcut_engine, module) {
             return Part{std::move(id), to_points(outline), quantity, rotate};
         }), py::arg("part_id"), py::arg("outline_mm"), py::arg("quantity"), py::arg("allow_rotation"));
     py::class_<NestingRequest>(module, "NestingRequest")
-        .def(py::init([](double width, double height, double margin, double spacing, std::vector<Part> parts) {
-            return NestingRequest{{width, height}, margin, spacing, std::move(parts)};
+        .def(py::init([](double width, double height, double margin, double spacing, std::vector<Part> parts, const Coordinates& stock) {
+            return NestingRequest{{width, height}, margin, spacing, std::move(parts), to_points(stock)};
         }), py::arg("width_mm"), py::arg("height_mm"), py::arg("edge_margin_mm"),
-            py::arg("part_spacing_mm"), py::arg("parts"));
+            py::arg("part_spacing_mm"), py::arg("parts"), py::arg("stock_outline_mm") = Coordinates{});
     py::class_<Placement>(module, "Placement")
         .def(py::init([](std::string part, std::string instance, int rotation, double x, double y, const Coordinates& points) {
             return Placement{std::move(part), std::move(instance), rotation, x, y, to_points(points)};
@@ -110,6 +110,10 @@ PYBIND11_MODULE(offcut_engine, module) {
         .def_readonly("recommended_algorithm", &LayoutComparison::recommended_algorithm);
     module.def("compare_layouts", [](const NestingRequest& request) {
         return compare_layouts(request);
+    }, py::arg("request"), py::call_guard<py::gil_scoped_release>());
+
+    module.def("solve_irregular", [](const NestingRequest& request) {
+        return solve_irregular(request);
     }, py::arg("request"), py::call_guard<py::gil_scoped_release>());
 
     module.def("solve_shelves", &solve_shelves, py::arg("request"), py::call_guard<py::gil_scoped_release>());
