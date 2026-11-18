@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from .database import PersistenceError, persistence_error, transaction, unavailable
 from .jobs import router as jobs_router
+from .remnants import router as remnants_router
 from .runs import router as runs_router
 from .stock import router as stock_router
 from .errors import ValidationError, ValidationIssue
@@ -32,6 +33,7 @@ app.include_router(nesting_router)
 app.include_router(stock_router)
 app.include_router(jobs_router)
 app.include_router(runs_router)
+app.include_router(remnants_router)
 app.add_exception_handler(PersistenceError, persistence_error)
 
 
@@ -56,7 +58,7 @@ def health() -> Health:
 def ready() -> Health:
     with transaction() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
-        if revision != "0004_remnant_stock":
+        if revision != "0005_remnant_proposals":
             raise unavailable()
     return Health()
 
