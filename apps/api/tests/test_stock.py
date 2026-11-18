@@ -58,3 +58,14 @@ def test_stock_validation_and_unavailable_database(migrated_database, monkeypatc
     assert client.get("/ready").json()["code"] == "database_unavailable"
     monkeypatch.setenv("OFFCUT_DATABASE_URL", "postgresql+psycopg://offcut@127.0.0.1:1/offcut_test_unreachable")
     assert client.get("/api/stock").status_code == 503
+
+
+def test_rectangular_stock_has_geometry_and_no_lineage(migrated_database):
+    response = client.post("/api/stock", json=stock_data(width_mm=100, height_mm=60))
+    assert response.status_code == 201
+    row = response.json()
+    assert row["geometry_kind"] == "rectangle"
+    assert row["net_area_mm2"] == 6000
+    assert row["bounds_mm"] == {"min": {"x": 0, "y": 0}, "max": {"x": 100, "y": 60}}
+    assert row["geometry"] is row["parent_stock_id"] is row["originating_run_id"] is row["completion_id"] is None
+    assert row["id"] not in {item["id"] for item in client.get("/api/stock", params={"geometry_kind": "polygon"}).json()}

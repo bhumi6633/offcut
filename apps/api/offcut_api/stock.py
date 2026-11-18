@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .database import PersistenceError, require_revision, require_row, transaction
 from .nesting import PositiveDimension
+from .inspection import Bounds
 
 router = APIRouter(prefix="/api/stock", tags=["stock"])
 Thickness = Annotated[Decimal, Field(gt=0, le=1000, decimal_places=3, allow_inf_nan=False)]
@@ -17,7 +18,8 @@ Grade = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, m
 PageSize = Annotated[int, Query(ge=1, le=100)]
 Offset = Annotated[int, Query(ge=0, le=100000)]
 Revision = Annotated[int, Field(strict=True, ge=1)]
-StockStatus = Literal["available", "archived"]
+StockStatus = Literal["available", "archived", "consumed"]
+StockKind = Literal["rectangle", "polygon"]
 
 
 class MaterialInput(BaseModel):
@@ -52,8 +54,17 @@ class RevisionInput(BaseModel):
 
 
 class Stock(StockInput):
+    model_config = ConfigDict(extra="ignore")
     id: UUID
     material_id: UUID
+    geometry_kind: StockKind
+    geometry: dict | None
+    net_area_mm2: float
+    bounds_mm: Bounds
+    parent_stock_id: UUID | None
+    originating_run_id: UUID | None
+    originating_job_id: UUID | None
+    completion_id: UUID | None
     status: StockStatus
     revision: int
     created_at: datetime
@@ -70,8 +81,13 @@ def material_id(connection, material: MaterialInput) -> UUID:
 
 
 stock_select = """
-    SELECT stock.*, materials.grade, materials.thickness_mm
+    SELECT stock.*, materials.grade, materials.thickness_mm,
+           COALESCE(stock.polygon_area_mm2, stock.width_mm * stock.height_mm) AS net_area_mm2,
+           jsonb_build_object('min', jsonb_build_object('x', 0, 'y', 0),
+               'max', jsonb_build_object('x', stock.width_mm, 'y', stock.height_mm)) AS bounds_mm,
+           saved_runs.job_id AS originating_job_id
     FROM stock JOIN materials ON stock.material_id = materials.id
+    LEFT JOIN saved_runs ON saved_runs.id = stock.originating_run_id
 """
 
 
@@ -85,7 +101,12 @@ def write_stock(data: StockInput, stock_id: UUID | None = None, revision: int | 
     try:
         with transaction() as connection:
             if stock_id is not None:
-                require_revision(read_stock(connection, stock_id, lock=True), revision)
+                row = read_stock(connection, stock_id, lock=True)
+                require_revision(row, revision)
+                if row["status"] == "consumed":
+                    raise PersistenceError(409, "stock_consumed", "Consumed stock cannot be edited.")
+                if row["geometry_kind"] == "polygon":
+                    raise PersistenceError(409, "confirmed_geometry_immutable", "Confirmed remnant geometry cannot be edited.")
             material = material_id(connection, data)
             fields = data.model_dump(exclude={"grade", "thickness_mm", "revision"})
             if stock_id is None:
@@ -120,6 +141,7 @@ def list_stock(
     thickness_mm: Annotated[Thickness | None, Query()] = None,
     location: Annotated[str | None, Query(max_length=120)] = None,
     status: StockStatus | None = None,
+    geometry_kind: StockKind | None = None,
     limit: PageSize = 50,
     offset: Offset = 0,
 ):
@@ -130,6 +152,7 @@ def list_stock(
         (thickness_mm, "thickness", "materials.thickness_mm = :thickness"),
         (location, "location", "strpos(lower(coalesce(stock.location, '')), lower(:location)) > 0"),
         (status, "status", "stock.status = :status"),
+        (geometry_kind, "kind", "stock.geometry_kind = :kind"),
     ):
         if value is not None:
             filters.append(filter_sql)
@@ -157,6 +180,8 @@ def archive_stock(stock_id: UUID, data: RevisionInput):
     with transaction() as connection:
         row = read_stock(connection, stock_id, lock=True)
         require_revision(row, data.revision)
+        if row["status"] == "consumed":
+            raise PersistenceError(409, "stock_consumed", "Consumed stock cannot be archived.")
         if row["status"] == "archived":
             return row
         connection.execute(text("""
