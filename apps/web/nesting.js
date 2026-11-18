@@ -12,9 +12,10 @@ export function createNesting(getParts, renderWorkspace) {
   const instances = byId("nesting-instance");
   let state = readNestingState();
   let pending = null;
+  let sourceOnly = false;
 
   function save() {
-    return saveNestingState(state);
+    return sourceOnly || saveNestingState(state);
   }
 
   function announce(message, error = false) {
@@ -235,6 +236,7 @@ export function createNesting(getParts, renderWorkspace) {
       }
       state.result = payload;
       state.savedRun = null;
+      state.savedRunJob = null;
       state.resultPartNames = null;
       state.active = true;
       state.stale = false;
@@ -294,6 +296,7 @@ export function createNesting(getParts, renderWorkspace) {
     state.previous = false;
     state.selectedInstance = result.placements[0]?.instance_id;
     state.savedRun = run.id;
+    state.savedRunJob = run.job_id;
     state.resultPartNames = Object.fromEntries(run.snapshot.part_metadata.map((part) => [part.part_id, part.filename]));
     save();
     renderWorkspace();
@@ -301,6 +304,10 @@ export function createNesting(getParts, renderWorkspace) {
 
   return {
     active, changed, partControls, render, showPart, loadDraft, applySavedRun,
+    showSourceRun(result, run) {
+      sourceOnly = true;
+      applySavedRun(result, run, run.stale);
+    },
     getState: () => state,
     markHistorical: (id) => {
       if (state.savedRun !== id) return;
@@ -314,6 +321,6 @@ export function createNesting(getParts, renderWorkspace) {
       changed();
       renderWorkspace();
     },
-    restore: () => { state = readNestingState(); },
+    restore: () => { if (!sourceOnly) state = readNestingState(); },
   };
 }

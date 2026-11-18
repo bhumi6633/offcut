@@ -188,7 +188,7 @@ apply.addEventListener("click", () => {
   const result = saved.result[saved.selected];
   const state = readNestingState();
   const applied = saveNestingState({
-    ...state, result, active: true, stale: false, previous: false, savedRun: null, resultPartNames: null,
+    ...state, result, active: true, stale: false, previous: false, savedRun: null, savedRunJob: null, resultPartNames: null,
     selectedInstance: result.placements[0]?.instance_id,
   });
   if (applied) location.href = "workspace.html";

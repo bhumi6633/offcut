@@ -88,6 +88,14 @@ python3 fixtures/run_nesting_comparison.py --base-url http://127.0.0.1:8000
 
 Saving a plan does not reserve, consume, or cut stock. The Compose volume survives ordinary restarts. Volume deletion removes its contents, and backups are separate. Authorization is required before multi-user deployment. [Persistence, revision and snapshot contract](docs/persistence.md)
 
+## Review and confirm retained material
+
+Apply the latest migration with `uv --directory apps/api run --locked alembic upgrade head`. Register a 200 × 100 mm rectangular sheet, import `fixtures/dxf/rectangle.dxf`, and save and solve a one-part job against that sheet with zero margin and spacing. Open **Inspect placement → Preview nominal remainder → Review retained pieces**. The nominal area is 14,000 mm². Accept a hole-free region or import and align a measured DXF subset. For example, `fixtures/dxf/interlocking_b.dxf` at (100, 0) mm occupies 3,600 mm² of that nominal material.
+
+Only select **Confirm cut and register retained pieces** when the actual cut and usable physical pieces match the attestation. Each child needs a unique stock code. Zero retained pieces is also supported. After confirmation, the Stock library shows the consumed parent and available child records with source-run lineage. Do not use nominal geometry as a physical measurement. There is no correction or reversal workflow in this milestone.
+
+The PostgreSQL and Chrome test commands below include proposal, validation and confirmation. [Geometry, transaction and idempotency contract](docs/remnants.md)
+
 ## Build and test
 
 Build a standalone engine wheel, run the C++ tests, and exercise the API against the installed native extension:

@@ -45,3 +45,12 @@
 .planning-action:disabled{opacity:.5;cursor:not-allowed}
 .planning-action[hidden]{display:none!important}
 #job-runs[hidden],#job-run-strategy-field[hidden]{display:none!important}
+#remnant-inspector[hidden],#remnant-preview-details[hidden],#remnant-review[hidden],#remnant-completion[hidden],.remnant-controls[hidden]{display:none!important}
+#remnant-inspector{grid-column:1/-1}
+.remnant-stock{fill:#181c1f;stroke:#b8c6ca}
+.remnant-nominal{fill:#173638;stroke:#00d2ff}
+.remnant-occupied{fill:#503024;stroke:#ff865e}
+.remnant-retained{fill:#39838080;stroke:#e3fffe;stroke-width:2}
+#remnant-review{width:100%}
+body[data-remnant-review] #manual-stock-panel,body[data-remnant-review] #ingest-drawer,body[data-remnant-review] #demo-storage-map{display:none!important}
+body[data-remnant-review] [data-page-panels="register"]{display:block}

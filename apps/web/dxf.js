@@ -1,3 +1,4 @@
+import { setUpRemnantInspector } from "./remnant-inspector.js";
 import { createJobs } from "./jobs.js";
 import { createNesting } from "./nesting.js";
 
@@ -84,6 +85,7 @@ function render() {
   demos.forEach((element) => { element.hidden = showReal; });
   byId("dxf-queue-label").textContent = showReal ? "IMPORTED DXF" : "DEMO QUEUE (4 ENTRIES)";
   nesting.render();
+  document.dispatchEvent(new Event("offcut:nesting-render"));
   if (!part) return;
 
   byId("dxf-preview-filename").textContent = part.filename;
@@ -206,6 +208,7 @@ function clearPendingImport() {
 }
 
 render();
+setUpRemnantInspector(nesting);
 
 if (byId("jobs-panel")) {
   createJobs({

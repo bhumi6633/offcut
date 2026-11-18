@@ -392,7 +392,41 @@
 </div>
 </div>
 <!-- Right Column: Optical Scanner & Bounding Editor (4 cols on desktop) --><div class="lg:col-span-4 flex flex-col gap-space-md" data-page-panels="register">
-<div class="bg-surface-container-low rounded p-space-md flex flex-col gap-space-md">
+<section id="remnant-review" class="bg-surface-container-low rounded p-space-md flex flex-col gap-space-md" hidden>
+  <h2 class="font-headline-md text-headline-md text-on-surface">Nominal remainder — requires physical confirmation</h2>
+  <p id="remnant-source" class="break-all text-on-surface-variant"></p>
+  <div class="flex flex-wrap gap-space-sm">
+    <a id="remnant-source-run" class="text-secondary" href="part-details.html">Open source saved run</a>
+    <a class="text-secondary" href="stock.html">Stock library</a>
+  </div>
+  <svg id="remnant-sheet" role="img" aria-label="Parent sheet, placed parts, nominal remainder and proposed retained pieces" class="offcut-dxf-outline w-full"></svg>
+  <p class="text-on-surface-variant">Cyan outlines show nominal regions, orange shows placed parts, and pale outlines show retained-piece proposals.</p>
+  <p id="remnant-area" class="font-mono-coordinate text-mono-coordinate"></p>
+  <p>No kerf or physical damage is modeled. Register only separate pieces you retained and inspected.</p>
+  <fieldset id="remnant-inputs" class="flex flex-col gap-space-sm remnant-controls">
+    <div id="remnant-components" class="flex flex-col gap-space-xs"></div>
+    <div class="flex flex-wrap gap-space-xs items-end">
+      <label>Import retained outline (DXF) <input id="retained-file" type="file" accept=".dxf" class="planning-field"></label>
+      <div id="retained-units" class="remnant-controls" hidden>
+        <label>Drawing units <select id="retained-unit" class="planning-field"><option value="mm">Millimetres</option><option value="in">Inches</option></select></label>
+        <button id="retained-retry" type="button" class="planning-action">Retry outline import</button>
+      </div>
+    </div>
+    <div id="retained-pieces" class="flex flex-col gap-space-sm"></div>
+    <button id="retained-check" type="button" class="planning-action self-start">Validate retained pieces</button>
+    <label><input name="layout_matches_cut" type="checkbox"> This saved layout corresponds to the cut performed.</label>
+    <label><input name="parent_was_used" type="checkbox"> The parent sheet was used.</label>
+    <label><input name="pieces_are_separate" type="checkbox"> Each registered piece is a separate physical piece.</label>
+    <label><input name="outlines_are_usable" type="checkbox"> The recorded outlines describe usable material after inspection.</label>
+    <label id="retained-zero"><input name="zero_retained" type="checkbox"> Confirm that zero pieces were retained.</label>
+    <label>Confirmation notes <textarea id="retained-notes" maxlength="1000" class="planning-field w-full"></textarea></label>
+    <button id="retained-confirm" type="button" class="rounded bg-primary-container text-on-primary p-2">Confirm cut and register retained pieces</button>
+  </fieldset>
+  <button id="retained-confirm-retry" type="button" class="planning-action remnant-controls" hidden>Retry original confirmation</button>
+  <div id="remnant-completion" class="bg-surface-container rounded p-space-sm" hidden></div>
+  <p id="remnant-status" role="status" class="text-on-surface-variant"></p>
+</section>
+<div id="manual-stock-panel" class="bg-surface-container-low rounded p-space-md flex flex-col gap-space-md">
   <h2 id="sheet-heading" class="font-headline-md text-headline-md text-on-surface">Register rectangular sheet</h2>
   <form id="sheet-form" class="flex flex-col gap-space-sm">
     <label>Stock code <input class="planning-field w-full" name="code" maxlength="64" required></label>
@@ -513,7 +547,7 @@
 </button>
 </div>
 <!-- Quick Warehouse Rack Visualizer -->
-<div class="bg-surface-container-low rounded p-space-md shadow-md flex flex-col gap-space-sm">
+<div id="demo-storage-map" class="bg-surface-container-low rounded p-space-md shadow-md flex flex-col gap-space-sm">
 <div class="flex items-center justify-between">
 <span class="font-label-caps text-label-caps text-outline uppercase tracking-wider">Demo storage map</span>
 <span class="font-mono-coordinate text-mono-coordinate text-secondary">BUILDING 4 • SECTOR G</span>
@@ -668,4 +702,4 @@
       }
     });
   </script>
-</div></main></div><footer class="fixed bottom-0 left-0 right-0 h-10 bg-surface-container-lowest z-50 px-gutter flex items-center justify-between border-t border-surface-container shadow-[0_-1px_6px_rgba(0,0,0,0.5)]"><span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">MANUAL STOCK REGISTRATION</span></footer><script src="pages.js"></script><script src="stock.js" type="module"></script></body></html>
+</div></main></div><footer class="fixed bottom-0 left-0 right-0 h-10 bg-surface-container-lowest z-50 px-gutter flex items-center justify-between border-t border-surface-container shadow-[0_-1px_6px_rgba(0,0,0,0.5)]"><span class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">MANUAL STOCK REGISTRATION</span></footer><script src="pages.js"></script><script src="stock.js" type="module"></script><script src="remnant-review.js" type="module"></script></body></html>

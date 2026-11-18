@@ -8,6 +8,7 @@ export async function apiJSON(url, { method = "GET", data, signal } = {}) {
   if (!response.ok) {
     const error = new Error(payload.message ?? payload.issues?.[0]?.message ?? "The planning API is unavailable.");
     error.code = payload.code;
+    error.status = response.status;
     throw error;
   }
   return payload;
