@@ -34,6 +34,7 @@ export function createNesting(getParts, renderWorkspace) {
     syncHeading();
     const saved = save();
     announce(saved ? "" : "Session storage is unavailable. Changes are temporary.", !saved);
+    document.dispatchEvent(new Event("offcut:draft-change"));
   }
 
   function showPart() {
@@ -54,7 +55,8 @@ export function createNesting(getParts, renderWorkspace) {
     const qualifier = state.stale ? " · Previous result · Inputs changed"
       : state.previous ? " · Previous result" : "";
     const label = state.result.algorithm === "contour_candidate_v1" ? strategyLabel(state.result.algorithm) : "Baseline";
-    byId("nesting-heading").textContent = label + " · Validated" + qualifier;
+    const heading = label + " · Validated" + (state.savedRun ? " · Saved run" : "") + qualifier;
+    byId("nesting-heading").textContent = heading;
     const metrics = state.result.metrics;
     const lead = state.result.status === "empty" ? "No instances placed. "
       : state.result.status === "partial" ? "Partial layout. " : "";
@@ -62,11 +64,12 @@ export function createNesting(getParts, renderWorkspace) {
       metrics.placed_count + "/" + metrics.requested_count + " placed · " +
       metrics.unplaced_count + " unplaced";
     byId("nesting-summary").textContent = summary;
-    byId("nesting-inspector-summary").textContent = label + " · Validated" + qualifier + " · " + summary;
+    byId("nesting-inspector-summary").textContent = heading + " · " + summary;
   }
 
   function partName(id) {
-    return getParts()[Number(id.replace(/^part-/, "")) - 1]?.filename ?? id;
+    return state.resultPartNames?.[id] ??
+      getParts().find((part, index) => (part.part_id ?? "part-" + (index + 1)) === id)?.filename ?? id;
   }
 
   function syncSelection() {
@@ -231,6 +234,8 @@ export function createNesting(getParts, renderWorkspace) {
         return;
       }
       state.result = payload;
+      state.savedRun = null;
+      state.resultPartNames = null;
       state.active = true;
       state.stale = false;
       state.previous = false;
@@ -268,8 +273,47 @@ export function createNesting(getParts, renderWorkspace) {
     announce("");
   });
 
+  function loadDraft(job) {
+    cancel();
+    state = {
+      sheet: { width: String(job.sheet.width_mm), height: String(job.sheet.height_mm),
+        margin: String(job.edge_margin_mm), spacing: String(job.part_spacing_mm) },
+      partSettings: job.parts.map((part) => ({
+        quantity: String(part.quantity), rotate: part.allowed_rotations.includes(90),
+      })),
+      active: false, stale: false,
+    };
+    save();
+  }
+
+  function applySavedRun(result, run, historical) {
+    cancel();
+    state.result = result;
+    state.active = true;
+    state.stale = Boolean(historical);
+    state.previous = false;
+    state.selectedInstance = result.placements[0]?.instance_id;
+    state.savedRun = run.id;
+    state.resultPartNames = Object.fromEntries(run.snapshot.part_metadata.map((part) => [part.part_id, part.filename]));
+    save();
+    renderWorkspace();
+  }
+
   return {
-    active, changed, partControls, render, showPart,
+    active, changed, partControls, render, showPart, loadDraft, applySavedRun,
+    getState: () => state,
+    markHistorical: (id) => {
+      if (state.savedRun !== id) return;
+      state.stale = true;
+      save();
+      syncHeading();
+    },
+    setSheet: (width, height) => {
+      state.sheet.width = String(width);
+      state.sheet.height = String(height);
+      changed();
+      renderWorkspace();
+    },
     restore: () => { state = readNestingState(); },
   };
 }

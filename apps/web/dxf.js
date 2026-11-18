@@ -1,3 +1,4 @@
+import { createJobs } from "./jobs.js";
 import { createNesting } from "./nesting.js";
 
 import { importedStorageKey, readImportedState } from "./nesting-state.js";
@@ -138,7 +139,10 @@ async function importFile(file, units) {
       return;
     }
 
-    state.parts.push(payload);
+    const ids = new Set(state.parts.map((part, index) => part.part_id ?? "part-" + (index + 1)));
+    let next = state.parts.length + 1;
+    while (ids.has("part-" + next)) next++;
+    state.parts.push({ ...payload, part_id: "part-" + next });
     nesting.changed();
     state.selected = state.parts.length - 1;
     pendingFile = null;
@@ -202,3 +206,17 @@ function clearPendingImport() {
 }
 
 render();
+
+if (byId("jobs-panel")) {
+  createJobs({
+    getParts: () => state.parts,
+    nesting,
+    replaceDraft(job, parts) {
+      clearPendingImport();
+      state = { parts, selected: parts.length ? 0 : null };
+      nesting.loadDraft(job);
+      saveParts();
+      render();
+    },
+  });
+}

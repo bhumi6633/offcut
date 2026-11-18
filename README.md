@@ -4,12 +4,20 @@ Offcut is a sheet-metal nesting project. Offcut imports DXF part outlines and ge
 
 ## Run locally
 
-Install Python 3.12, uv, CMake 3.20 or newer, and a C++20 compiler. From the repository root, install the locked API dependencies and build and install the native extension into the API environment:
+Install Python 3.12, uv, CMake 3.20 or newer, a C++20 compiler, and Docker Compose. From the repository root:
 
 ```sh
+cp .env.example .env
+set -a
+. ./.env
+set +a
+docker compose up -d --wait postgres
 uv --directory apps/api sync --locked
+uv --directory apps/api run --locked alembic upgrade head
 uv --directory apps/api run --locked python -m uvicorn offcut_api.web:app --host 127.0.0.1 --port 8000
 ```
+
+The example credentials are local placeholders. For an existing PostgreSQL server, set `OFFCUT_DATABASE_URL` to a `postgresql+psycopg://` URL for an empty Offcut database and run the same migration and start commands. The stateless inspection, import, and nesting endpoints can run without PostgreSQL. Persistence endpoints and `GET /ready` require PostgreSQL.
 
 If upgrading from a previously installed engine, refresh and rebuild it with:
 
@@ -71,6 +79,15 @@ With the API running, measure all checked-in comparisons as JSON:
 python3 fixtures/run_nesting_comparison.py --base-url http://127.0.0.1:8000
 ```
 
+## Save a planning job
+
+1. Open **Stock library → Register sheet** and enter a unique stock code, material grade, thickness, rectangular dimensions, and optional location and notes.
+2. In the nesting workspace, import parts, set quantities and constraints, and name the draft under **Saved jobs**. Enter matching material and thickness, find compatible sheets, and select one or keep manual dimensions.
+3. Save the job, then choose **Solve saved job**. Use **Compare shelf and contour** to save both validated strategies and the recommendation. Pick a recorded strategy to display and inspect it in the existing workspace.
+4. Reload the browser or restart the API. Open the job from the saved list, then open a recorded run. Draft edits and stock revisions make old runs historical. Opening one shows recorded geometry and metrics while retaining the current draft.
+
+Saving a plan does not reserve, consume, or cut stock. The Compose volume survives ordinary restarts. Volume deletion removes its contents, and backups are separate. Authorization is required before multi-user deployment. [Persistence, revision and snapshot contract](docs/persistence.md)
+
 ## Build and test
 
 Build a standalone engine wheel, run the C++ tests, and exercise the API against the installed native extension:
@@ -91,4 +108,27 @@ With Offcut running locally, use Node.js 20 or newer and Chrome to run the front
 ```sh
 npm ci --prefix tests/web
 npm --prefix tests/web test
+```
+
+
+### PostgreSQL integration checks
+
+Use a separate test database. The test suite applies migrations to the test target, never resets it, and skips PostgreSQL cases when `OFFCUT_TEST_DATABASE_URL` is unset. With the Compose service running and `.env` exported as above:
+
+```sh
+docker compose exec -T postgres createdb -U "$POSTGRES_USER" offcut_test_local
+export OFFCUT_TEST_DATABASE_URL="${OFFCUT_DATABASE_URL%/*}/offcut_test_local"
+uv --directory apps/api run --locked python -m pytest
+```
+
+Use a new database name beginning with `offcut_test_` for an empty-database run. For the browser persistence suite, start a second API pointed at that isolated database:
+
+```sh
+OFFCUT_DATABASE_URL="$OFFCUT_TEST_DATABASE_URL" uv --directory apps/api run --locked python -m uvicorn offcut_api.web:app --host 127.0.0.1 --port 8001
+```
+
+In another terminal:
+
+```sh
+OFFCUT_URL=http://127.0.0.1:8001 npm --prefix tests/web run test:persistence
 ```

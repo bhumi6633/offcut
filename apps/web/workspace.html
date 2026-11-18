@@ -221,6 +221,38 @@
 </div>
 </div>
 </div>
+<section id="jobs-panel" class="bg-surface-container-low rounded p-space-md flex flex-col gap-space-sm">
+  <h2 class="font-headline-md text-headline-md text-on-surface">Saved jobs</h2>
+  <div class="flex flex-col gap-space-xs">
+    <label>Saved job <select class="planning-field w-full" id="job-choice" aria-label="Saved job"><option value="">Choose job</option></select></label>
+    <div class="flex flex-wrap gap-space-xs">
+      <button class="planning-action" id="job-open" type="button">Open job</button>
+      <button class="planning-action" id="job-reload" type="button" hidden>Reload saved job</button>
+      <button class="planning-action" id="job-copy" type="button" hidden>Save as new job</button>
+    </div>
+  </div>
+  <form id="job-draft" class="flex flex-col gap-space-xs">
+    <label>Job name <input class="planning-field w-full" name="name" maxlength="120" required></label>
+    <label>Job material grade <input class="planning-field w-full" name="grade" maxlength="80" required></label>
+    <label>Job thickness (mm) <input class="planning-field w-full" name="thickness_mm" type="number" min="0.001" max="1000" step="0.001" required></label>
+    <label>Compatible sheet <select class="planning-field w-full" name="stock_id"><option value="">Manual sheet dimensions</option></select></label>
+    <button class="planning-action" type="button" id="job-stock">Find compatible sheets</button>
+    <button class="rounded bg-primary-container text-on-primary p-2" type="submit" id="job-save">Save job</button>
+  </form>
+  <p id="job-draft-status" class="font-mono-coordinate text-mono-coordinate text-on-surface-variant"></p>
+  <div id="job-runs" class="flex flex-col gap-space-xs" hidden>
+    <label>Saved solve type <select class="planning-field w-full" id="job-mode">
+      <option value="comparison">Compare shelf and contour</option><option value="baseline">Shelf baseline only</option>
+    </select></label>
+    <button class="planning-action" id="job-solve" type="button">Solve saved job</button>
+    <label>Saved run <select class="planning-field w-full" id="job-run-list" aria-label="Saved run"><option value="">Choose run</option></select></label>
+    <button class="planning-action" id="job-run-open" type="button">Open saved run</button>
+    <label id="job-run-strategy-field" hidden>Recorded strategy <select class="planning-field w-full" id="job-run-strategy">
+      <option value="recommended">Recommended</option><option value="shelf">Shelf baseline</option><option value="contour">Contour candidate</option>
+    </select></label>
+  </div>
+  <p id="job-status" role="status" class="font-mono-coordinate text-mono-coordinate text-on-surface-variant"></p>
+</section>
 <!-- Queue Meta Summary -->
 <div data-dxf-demo class="bg-surface-container-low p-space-md rounded flex flex-col gap-space-xs shadow-sm mt-auto">
 <div class="flex items-center justify-between font-mono-coordinate text-mono-coordinate text-on-surface-variant">

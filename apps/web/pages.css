@@ -44,3 +44,4 @@
 .planning-action:hover{color:#00d2ff}
 .planning-action:disabled{opacity:.5;cursor:not-allowed}
 .planning-action[hidden]{display:none!important}
+#job-runs[hidden],#job-run-strategy-field[hidden]{display:none!important}

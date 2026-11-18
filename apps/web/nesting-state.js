@@ -41,7 +41,7 @@ export function makeNestingRequest(parts, state) {
     parts: parts.map((part, index) => {
       const settings = state.partSettings[index];
       return {
-        part_id: "part-" + (index + 1),
+        part_id: part.part_id ?? "part-" + (index + 1),
         outline_mm: part.outline_mm,
         quantity: +(settings?.quantity ?? 1),
         allowed_rotations: settings?.rotate ? [0, 90] : [0],
