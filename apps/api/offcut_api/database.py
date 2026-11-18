@@ -50,3 +50,14 @@ def transaction():
         if getattr(error.orig, "sqlstate", None) in ("42P01", "42703"):
             raise unavailable() from error
         raise
+
+
+def require_row(row, entity: str):
+    if row is None:
+        raise PersistenceError(404, "not_found", f"{entity} was not found.")
+    return row
+
+
+def require_revision(row, revision: int):
+    if row["revision"] != revision:
+        raise PersistenceError(409, "revision_conflict", "This record changed. Reload the latest revision before saving.")

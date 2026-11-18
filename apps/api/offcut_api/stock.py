@@ -1,0 +1,159 @@
+from datetime import datetime
+from decimal import Decimal
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+
+from .database import PersistenceError, require_revision, require_row, transaction
+from .nesting import PositiveDimension
+
+router = APIRouter(prefix="/api/stock", tags=["stock"])
+Thickness = Annotated[Decimal, Field(gt=0, le=1000, decimal_places=3, allow_inf_nan=False)]
+Grade = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=80)]
+PageSize = Annotated[int, Query(ge=1, le=100)]
+Offset = Annotated[int, Query(ge=0, le=100000)]
+Revision = Annotated[int, Field(strict=True, ge=1)]
+StockStatus = Literal["available", "archived"]
+
+
+class MaterialInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    grade: Grade
+    thickness_mm: Thickness
+
+
+class StockInput(MaterialInput):
+    code: Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, min_length=1, max_length=64)]
+    width_mm: PositiveDimension
+    height_mm: PositiveDimension
+    location: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+    notes: Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)] | None = None
+
+
+class StockUpdate(StockInput):
+    revision: Revision
+
+
+class RevisionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    revision: Revision
+
+
+class Stock(StockInput):
+    id: UUID
+    material_id: UUID
+    status: StockStatus
+    revision: int
+    created_at: datetime
+    updated_at: datetime
+
+
+def material_id(connection, material: MaterialInput) -> UUID:
+    return connection.execute(text("""
+        INSERT INTO materials (id, grade, thickness_mm)
+        VALUES (:id, :grade, :thickness)
+        ON CONFLICT (grade, thickness_mm) DO UPDATE SET grade = EXCLUDED.grade
+        RETURNING id
+    """), {"id": uuid4(), "grade": material.grade, "thickness": material.thickness_mm}).scalar_one()
+
+
+stock_select = """
+    SELECT stock.*, materials.grade, materials.thickness_mm
+    FROM stock JOIN materials ON stock.material_id = materials.id
+"""
+
+
+def read_stock(connection, stock_id: UUID, *, lock=False):
+    suffix = " FOR UPDATE OF stock" if lock else ""
+    statement = text(stock_select + " WHERE stock.id = :id" + suffix)
+    return require_row(connection.execute(statement, {"id": stock_id}).mappings().one_or_none(), "Stock sheet")
+
+
+def write_stock(data: StockInput, stock_id: UUID | None = None, revision: int | None = None):
+    try:
+        with transaction() as connection:
+            if stock_id is not None:
+                require_revision(read_stock(connection, stock_id, lock=True), revision)
+            material = material_id(connection, data)
+            fields = data.model_dump(exclude={"grade", "thickness_mm", "revision"})
+            if stock_id is None:
+                stock_id = uuid4()
+                statement = """
+                    INSERT INTO stock (id, code, material_id, width_mm, height_mm, location, notes)
+                    VALUES (:id, :code, :material, :width_mm, :height_mm, :location, :notes)
+                """
+            else:
+                statement = """
+                    UPDATE stock SET code=:code, material_id=:material, width_mm=:width_mm,
+                        height_mm=:height_mm, location=:location, notes=:notes,
+                        revision=revision+1, updated_at=now()
+                    WHERE id=:id
+                """
+            connection.execute(text(statement), {"id": stock_id, "material": material, **fields})
+            return read_stock(connection, stock_id)
+    except IntegrityError as error:
+        if getattr(error.orig.diag, "constraint_name", None) == "stock_code_key":
+            raise PersistenceError(409, "duplicate_stock_code", "Use a unique stock code.") from error
+        raise
+
+
+@router.post("", response_model=Stock, status_code=201)
+def create_stock(data: StockInput):
+    return write_stock(data)
+
+
+@router.get("", response_model=list[Stock])
+def list_stock(
+    grade: Annotated[Grade | None, Query()] = None,
+    thickness_mm: Annotated[Thickness | None, Query()] = None,
+    location: Annotated[str | None, Query(max_length=120)] = None,
+    status: StockStatus | None = None,
+    limit: PageSize = 50,
+    offset: Offset = 0,
+):
+    filters = []
+    params = {"limit": limit, "offset": offset}
+    for value, name, filter_sql in (
+        (grade, "grade", "materials.grade = :grade"),
+        (thickness_mm, "thickness", "materials.thickness_mm = :thickness"),
+        (location, "location", "strpos(lower(coalesce(stock.location, '')), lower(:location)) > 0"),
+        (status, "status", "stock.status = :status"),
+    ):
+        if value is not None:
+            filters.append(filter_sql)
+            params[name] = value
+    where = " WHERE " + " AND ".join(filters) if filters else ""
+    with transaction() as connection:
+        return connection.execute(
+            text(stock_select + where + " ORDER BY stock.code, stock.id LIMIT :limit OFFSET :offset"), params
+        ).mappings().all()
+
+
+@router.get("/{stock_id}", response_model=Stock)
+def get_stock(stock_id: UUID):
+    with transaction() as connection:
+        return read_stock(connection, stock_id)
+
+
+@router.put("/{stock_id}", response_model=Stock)
+def update_stock(stock_id: UUID, data: StockUpdate):
+    return write_stock(data, stock_id, data.revision)
+
+
+@router.post("/{stock_id}/archive", response_model=Stock)
+def archive_stock(stock_id: UUID, data: RevisionInput):
+    with transaction() as connection:
+        row = read_stock(connection, stock_id, lock=True)
+        require_revision(row, data.revision)
+        if row["status"] == "archived":
+            return row
+        connection.execute(text("""
+            UPDATE stock SET status='archived', revision=revision+1, updated_at=now() WHERE id=:id
+        """), {"id": stock_id})
+        return read_stock(connection, stock_id)

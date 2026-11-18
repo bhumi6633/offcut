@@ -6,6 +6,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 
+from .database import PersistenceError, persistence_error
+from .stock import router as stock_router
 from .errors import ValidationError, ValidationIssue
 from .inspection import Inspection, PolygonVertices
 from .nesting import router as nesting_router
@@ -24,6 +26,8 @@ class Health(BaseModel):
 app = FastAPI(title="Offcut API", version="0.1.0")
 app.include_router(parts_router)
 app.include_router(nesting_router)
+app.include_router(stock_router)
+app.add_exception_handler(PersistenceError, persistence_error)
 
 
 @app.exception_handler(RequestValidationError)
