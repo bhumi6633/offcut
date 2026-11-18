@@ -165,9 +165,9 @@ def get_run(job_id: UUID, run_id: UUID):
         return read_run(connection, job_id, run_id)
 
 
-def solve_on_remnant(request: NestingRequest, region: StockRegion) -> IrregularResponse | JSONResponse:
+def solve_on_remnant(request: NestingRequest, region: StockRegion, control=None) -> IrregularResponse | JSONResponse:
     try:
-        result = offcut_engine.solve_irregular(native_request(request, region.outline_mm))
+        result = offcut_engine.solve_irregular(native_request(request, region.outline_mm), control)
     except ValueError as error:
         raise PersistenceError(422, "invalid_geometry", str(error)) from error
     failure = validation_failure(result.validation)

@@ -261,9 +261,13 @@ error_responses = {
 
 @router.post("/solve", response_model=SolveResponse, responses=error_responses)
 def solve(job: NestingRequest) -> SolveResponse | JSONResponse:
+    return compute_baseline(job)
+
+
+def compute_baseline(job: NestingRequest, control=None) -> SolveResponse | JSONResponse:
     try:
         native = native_request(job)
-        layout = offcut_engine.solve_shelves(native)
+        layout = offcut_engine.solve_shelves(native, control)
         validation = offcut_engine.validate_layout(native, layout)
     except ValueError as error:
         return invalid_request(422, str(error), "parts")
@@ -287,8 +291,12 @@ def strategy(sheet: Sheet, result: offcut_engine.StrategyResult, algorithm: Algo
 
 @router.post("/compare", response_model=ComparisonResponse, responses=error_responses)
 def compare(job: NestingRequest) -> ComparisonResponse | JSONResponse:
+    return compute_comparison(job)
+
+
+def compute_comparison(job: NestingRequest, control=None) -> ComparisonResponse | JSONResponse:
     try:
-        result = offcut_engine.compare_layouts(native_request(job))
+        result = offcut_engine.compare_layouts(native_request(job), control) if control is not None else offcut_engine.compare_layouts(native_request(job))
     except ValueError as error:
         return invalid_request(422, str(error), "parts")
     failure = validation_failure(result.shelf.validation, result.contour.validation)
@@ -297,10 +305,14 @@ def compare(job: NestingRequest) -> ComparisonResponse | JSONResponse:
 
     shelf = strategy(job.sheet, result.shelf, "shelf_baseline_v1")
     contour = strategy(job.sheet, result.contour, "contour_candidate_v1")
+    return comparison_result(shelf, contour, result.recommended_algorithm)
+
+
+def comparison_result(shelf, contour, recommended_algorithm):
     return ComparisonResponse(
         shelf=shelf,
         contour=contour,
-        recommended_algorithm=result.recommended_algorithm,
+        recommended_algorithm=recommended_algorithm,
         contour_minus_shelf=ComparisonChanges(
             utilization_percentage_points=contour.metrics.utilization_percent - shelf.metrics.utilization_percent,
             placed_area_mm2=contour.metrics.placed_area_mm2 - shelf.metrics.placed_area_mm2,
