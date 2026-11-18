@@ -2,7 +2,7 @@
 const group = document.body.dataset.pageGroup;
 const key = 'offcut-section-inputs-' + group;
 const fields = [...document.querySelectorAll('main input, main select, main textarea')]
-  .filter((field) => !field.closest('#nesting-form, #nesting-inspector, #stock-filters, #sheet-form, #jobs-panel, #remnant-review'));
+  .filter((field) => !field.closest('#nesting-form, #nesting-inspector, #stock-filters, #sheet-form, #jobs-panel, #remnant-review, #background-submit, #background-job'));
 try {
   const saved = JSON.parse(sessionStorage.getItem(key) || '{}');
   fields.forEach((field, index) => {

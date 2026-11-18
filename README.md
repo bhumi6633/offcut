@@ -102,6 +102,18 @@ Apply the latest Alembic migration. In **Stock library**, find an available conf
 
 Reopen the saved run to see its recorded outline and placements. Use **Inspect placement → Preview nominal remainder** and the existing confirmation workflow to register another generation. **View stock generation history** shows the parent chain and each child's origin in its parent. [Stock-local coordinates, search limits and API](docs/irregular-stock.md)
 
+## Run background solves
+
+Start the API and apply migrations as above. In a separate terminal with the same `OFFCUT_DATABASE_URL`, start a worker:
+
+```sh
+uv --directory apps/api run --locked python -m offcut_api.worker --concurrency 1
+```
+
+For the Compose worker, copy `OFFCUT_WORKER_DATABASE_URL` from the example environment and adjust it for your local database credentials. After migrating, run `docker compose up -d --build worker`.
+
+Save a job, then open **Solve in background** from the workspace or use **Solver settings**. Choose a saved job revision and submit. **Convergence & workers** shows actual operation state, elapsed time, available work counters, cancellation, and a read-only link to validated results. Navigating away leaves work running. An interrupted submission must be retried with its original key. [Operation states, deadlines and recovery](docs/background-solves.md)
+
 ## Build and test
 
 Build a standalone engine wheel, run the C++ tests, and exercise the API against the installed native extension:
@@ -145,4 +157,11 @@ In another terminal:
 
 ```sh
 OFFCUT_URL=http://127.0.0.1:8001 npm --prefix tests/web run test:persistence
+```
+
+
+With the API on the isolated test database and the separate worker stopped, the background browser suite starts a controlled worker for its own operation:
+
+```sh
+OFFCUT_URL=http://127.0.0.1:8001 OFFCUT_TEST_DATABASE_URL="$OFFCUT_TEST_DATABASE_URL" npm --prefix tests/web run test:background
 ```
