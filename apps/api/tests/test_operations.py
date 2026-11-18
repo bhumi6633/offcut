@@ -59,3 +59,11 @@ def test_queued_cancellation_is_terminal_and_idempotent(migrated_database):
     assert first["status"] == "cancelled"
     assert first["cancel_requested"]
     assert client.post(endpoint).json() == first
+
+
+def test_oversized_submission_is_rejected_before_database_access():
+    from offcut_api.nesting import MAX_REQUEST_BYTES
+
+    response = client.post(f"/api/jobs/{uuid4()}/solve-operations", content=b"x" * (MAX_REQUEST_BYTES + 1))
+    assert response.status_code == 413
+    assert response.json()["code"] == "invalid_request"

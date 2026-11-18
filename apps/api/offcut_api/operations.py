@@ -9,10 +9,11 @@ from sqlalchemy import text
 
 from .database import PersistenceError, require_row, transaction
 from .jobs import read_job_row
+from .nesting import BoundedNestingRoute
 from .runs import Mode, RunRequest, canonical_json, capture_inputs
 from .stock import Offset, PageSize
 
-router = APIRouter(prefix="/api", tags=["background solves"])
+router = APIRouter(prefix="/api", tags=["background solves"], route_class=BoundedNestingRoute)
 MAX_ATTEMPTS = 3
 QUEUE_SECONDS = 900
 EXECUTION_MS = 8000

@@ -20,7 +20,7 @@ services:
       context: .
       dockerfile: apps/api/worker.Dockerfile
     environment:
-      OFFCUT_DATABASE_URL: ${OFFCUT_WORKER_DATABASE_URL:?set in .env}
+      OFFCUT_DATABASE_URL: ${OFFCUT_WORKER_DATABASE_URL:-}
     depends_on:
       postgres:
         condition: service_healthy
