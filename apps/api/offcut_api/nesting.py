@@ -133,7 +133,7 @@ class Placement(Instance):
 
 
 class Unplaced(Instance):
-    reason: Literal["exceeds_sheet_bounds", "not_placed_by_baseline", "not_placed_by_contour"]
+    reason: Literal["exceeds_sheet_bounds", "not_placed_by_baseline", "not_placed_by_contour", "not_placed_by_search"]
 
 
 class Metrics(BaseModel):
@@ -204,13 +204,14 @@ class ComparisonResponse(BaseModel):
 router = APIRouter(prefix="/api/nesting", tags=["nesting"], route_class=BoundedNestingRoute)
 
 
-def native_request(job: NestingRequest) -> offcut_engine.NestingRequest:
+def native_request(job: NestingRequest, stock_outline_mm=()) -> offcut_engine.NestingRequest:
     return offcut_engine.NestingRequest(
         job.sheet.width_mm, job.sheet.height_mm, job.edge_margin_mm, job.part_spacing_mm,
         [
             offcut_engine.NestingPart(part.part_id, part.outline_mm, part.quantity, 90 in part.allowed_rotations)
             for part in job.parts
         ],
+        stock_outline_mm,
     )
 
 

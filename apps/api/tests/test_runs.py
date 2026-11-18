@@ -46,7 +46,7 @@ def test_import_to_reload_uses_stored_sheet_and_preserves_history(migrated_datab
     base = f"/api/jobs/{job['id']}"
     run = create_run(job)
     assert not run["stale"]
-    assert run["snapshot"]["schema_version"] == 1
+    assert run["snapshot"]["schema_version"] == 2
     assert run["snapshot"]["inputs"]["sheet"] == {"width_mm": 210, "height_mm": 130}
     assert run["snapshot"]["inputs"]["parts"][0]["outline_mm"] == job["parts"][0]["outline_mm"]
     assert run["snapshot"]["stock"]["revision"] == 1

@@ -1,4 +1,7 @@
 import hashlib
+from math import isclose
+
+import offcut_engine
 import json
 from datetime import datetime
 from typing import Literal
@@ -11,13 +14,17 @@ from sqlalchemy import text
 
 from .database import PersistenceError, require_revision, require_row, transaction
 from .jobs import Job, compatible_stock, nesting_input, read_job, read_job_row
-from .nesting import ComparisonResponse, NestingRequest, SolveResponse, compare, solve
+from .nesting import (
+    ComparisonMetrics, ComparisonResponse, NestingRequest, ResultData, SolveResponse, compare,
+    native_request, result_data, solve, validation_failure,
+)
+from .stock_region import StockRegion, stock_region
 from .stock import Offset, PageSize, Revision, read_stock
 
 router = APIRouter(prefix="/api/jobs", tags=["saved runs"])
 Mode = Literal["baseline", "comparison"]
 MAX_SAVED_BYTES = 8 * 1024 * 1024
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 class RunRequest(BaseModel):
@@ -39,15 +46,30 @@ class RunSummary(BaseModel):
     created_at: datetime
 
 
+class IrregularResponse(ResultData):
+    algorithm: Literal["contour_stock_v2"] = "contour_stock_v2"
+    stock_region: StockRegion
+    baseline_applicable: Literal[False] = False
+    metrics: ComparisonMetrics
+    candidate_evaluations: int
+    search_complete: bool
+    stop_reason: Literal[
+        "completed", "geometry_limit", "evaluation_budget", "construction_budget", "deadline",
+        "invalid_candidate_layout",
+    ]
+
+
 class SavedRun(RunSummary):
     snapshot: dict
-    result: SolveResponse | ComparisonResponse
+    result: SolveResponse | ComparisonResponse | IrregularResponse
 
 
-def settings(mode: Mode):
+def settings(mode: Mode, region: StockRegion | None = None):
+    irregular = region is not None and region.kind == "polygon"
     return {
         "mode": mode,
-        "algorithms": ["shelf_baseline_v1"] + (["contour_candidate_v1"] if mode == "comparison" else []),
+        "algorithms": ["contour_stock_v2"] if irregular else
+        ["shelf_baseline_v1"] + (["contour_candidate_v1"] if mode == "comparison" else []),
         "precision": {
             "clipper2_version": "2.0.1", "contour_ticks_per_mm": 1000000,
             "polygon_distance_mm": 1e-9, "polygon_min_area_mm2": 1e-9,
@@ -56,6 +78,7 @@ def settings(mode: Mode):
         "contour_budget": {
             "candidate_evaluations": 2000, "candidate_constructions": 24000,
             "deadline_ms": 300, "instances": 24, "vertices_per_outline": 64,
+            **({"stock_vertex_limit": 128, "sampled_stock_vertices": 16, "fallback_grid_steps": 5} if irregular else {}),
         } if mode == "comparison" else None,
     }
 
@@ -78,14 +101,18 @@ def build_snapshot(job: Job, request: NestingRequest, stock, mode: Mode):
     inputs = request.model_dump(mode="json")
     inputs["parts"].sort(key=lambda part: part["part_id"])
     material = {"id": str(job.material_id), "grade": job.grade, "thickness_mm": format(job.thickness_mm, ".3f")}
+    region = stock_region(stock) if stock is not None else None
     inventory = None if stock is None else {
         "id": str(stock["id"]), "revision": stock["revision"],
         "code": stock["code"], "width_mm": stock["width_mm"], "height_mm": stock["height_mm"],
+        "region": region.model_dump(mode="json"),
     }
-    config = settings(mode)
+    config = settings(mode, region)
     fingerprint_data = {
         "schema_version": SCHEMA_VERSION, "inputs": inputs, "material": material,
-        "stock": None if stock is None else {"id": str(stock["id"]), "revision": stock["revision"]},
+        "stock": None if stock is None else {
+            "id": str(stock["id"]), "revision": stock["revision"], "region": region.model_dump(mode="json"),
+        },
         "settings": config,
     }
     snapshot = {
@@ -138,6 +165,25 @@ def get_run(job_id: UUID, run_id: UUID):
         return read_run(connection, job_id, run_id)
 
 
+def solve_on_remnant(request: NestingRequest, region: StockRegion) -> IrregularResponse | JSONResponse:
+    try:
+        result = offcut_engine.solve_irregular(native_request(request, region.outline_mm))
+    except ValueError as error:
+        raise PersistenceError(422, "invalid_geometry", str(error)) from error
+    failure = validation_failure(result.validation)
+    if failure is not None:
+        return failure
+    if not isclose(result.validation.metrics.sheet_area_mm2, region.area_mm2, rel_tol=1e-12, abs_tol=1e-9):
+        raise PersistenceError(409, "unsupported_stock", "Stored remnant area disagrees with its outline.")
+    data = result_data(request.sheet, result.layout, result.validation)
+    return IrregularResponse(
+        **data.model_dump(exclude={"metrics"}),
+        stock_region=region, metrics=ComparisonMetrics.model_validate(result.validation.metrics),
+        candidate_evaluations=result.candidate_evaluations, search_complete=result.search_complete,
+        stop_reason=result.stop_reason,
+    )
+
+
 @router.post("/{job_id}/runs", response_model=SavedRun, status_code=201)
 def solve_job(job_id: UUID, data: RunRequest):
     with transaction() as connection:
@@ -148,9 +194,15 @@ def solve_job(job_id: UUID, data: RunRequest):
             request = nesting_input(job, stock)
         except ValidationError as error:
             raise PersistenceError(422, "invalid_request", error.errors()[0]["msg"]) from error
+        region = stock_region(stock) if stock is not None else None
+        if region is not None and region.kind == "polygon" and data.mode == "baseline":
+            raise PersistenceError(422, "baseline_not_applicable", "Shelf baseline applies to rectangles. Use the contour solve.")
         snapshot, fingerprint = build_snapshot(job, request, stock, data.mode)
 
-    outcome = compare(request) if data.mode == "comparison" else solve(request)
+    if region is not None and region.kind == "polygon":
+        outcome = solve_on_remnant(request, region)
+    else:
+        outcome = compare(request) if data.mode == "comparison" else solve(request)
     if isinstance(outcome, JSONResponse):
         return outcome
     snapshot_text = canonical_json(snapshot)

@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 
 from .database import PersistenceError, require_revision, require_row, transaction
 from .nesting import PositiveDimension
-from .inspection import Bounds
+from .inspection import Bounds, Point
 
 router = APIRouter(prefix="/api/stock", tags=["stock"])
 Thickness = Annotated[Decimal, Field(gt=0, le=1000, decimal_places=3, allow_inf_nan=False)]
@@ -62,6 +62,7 @@ class Stock(StockInput):
     net_area_mm2: float
     bounds_mm: Bounds
     parent_stock_id: UUID | None
+    parent_origin_mm: Point | None
     originating_run_id: UUID | None
     originating_job_id: UUID | None
     originating_algorithm: str | None
@@ -88,12 +89,20 @@ stock_select = """
            jsonb_build_object('min', jsonb_build_object('x', 0, 'y', 0),
                'max', jsonb_build_object('x', stock.width_mm, 'y', stock.height_mm)) AS bounds_mm,
            saved_runs.job_id AS originating_job_id, parent_completion.id AS consumed_completion_id,
-           child_proposal.algorithm AS originating_algorithm
+           child_proposal.algorithm AS originating_algorithm, child_alignment.parent_origin_mm
     FROM stock JOIN materials ON stock.material_id = materials.id
     LEFT JOIN saved_runs ON saved_runs.id = stock.originating_run_id
     LEFT JOIN stock_completions AS parent_completion ON parent_completion.parent_stock_id = stock.id
     LEFT JOIN stock_completions AS child_completion ON child_completion.id = stock.completion_id
     LEFT JOIN remnant_proposals AS child_proposal ON child_proposal.id = child_completion.proposal_id
+    LEFT JOIN LATERAL (
+        SELECT CASE WHEN count(*) > 0 THEN jsonb_build_object(
+            'x', min((vertex->>0)::double precision), 'y', min((vertex->>1)::double precision)
+        ) END AS parent_origin_mm
+        FROM jsonb_array_elements(child_completion.retained) piece
+        CROSS JOIN LATERAL jsonb_array_elements(piece->'placed_outline_mm') vertex
+        WHERE piece->>'stock_id'=stock.id::text
+    ) AS child_alignment ON stock.geometry_kind='polygon'
 """
 
 

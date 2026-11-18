@@ -11,6 +11,7 @@ from sqlalchemy import text
 from .database import PersistenceError, require_revision, require_row, transaction
 from .inspection import Coordinate
 from .nesting import BoundedNestingRoute, Gap, NestingPart, NestingRequest, Sheet
+from .stock_region import stock_region
 from .stock import MaterialInput, Offset, PageSize, Revision, material_id, read_stock
 
 router = APIRouter(prefix="/api/jobs", tags=["jobs"], route_class=BoundedNestingRoute)
@@ -103,14 +104,13 @@ def compatible_stock(connection, stock_id, material, *, lock=False):
     if stock_id is None:
         return None
     stock = read_stock(connection, stock_id, lock=lock)
-    if stock["geometry_kind"] != "rectangle":
-        raise PersistenceError(409, "unsupported_stock", "Irregular remnants are recorded in stock. Nesting currently requires a rectangle.")
     if stock["status"] == "consumed":
         raise PersistenceError(409, "stock_consumed", "Choose an available stock sheet.")
     if stock["status"] != "available":
         raise PersistenceError(409, "stock_archived", "Choose an available stock sheet.")
     if stock["grade"] != material.grade or stock["thickness_mm"] != material.thickness_mm:
         raise PersistenceError(409, "incompatible_stock", "Choose a sheet with the same material grade and thickness.")
+    stock_region(stock)
     return stock
 
 

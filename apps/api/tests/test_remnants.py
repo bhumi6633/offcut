@@ -131,7 +131,9 @@ def test_confirmation_idempotency_inherited_material_and_lineage(migrated_databa
         assert child["geometry"]["outer"] == completed["retained"][0]["outline_mm"]
         assert child["geometry"]["outer"] == [[0, 0], [0, 100], [40, 100], [40, 0]]
         assert fresh.get(f"/api/remnants/completions/{child['completion_id']}").json() == completed
-        assert fresh.post("/api/jobs", json=job_data(stock_id=child_id)).json()["code"] == "unsupported_stock"
+        selected = fresh.post("/api/jobs", json=job_data(stock_id=child_id))
+        assert selected.status_code == 201
+        assert child["parent_origin_mm"] == {"x": 0, "y": 0}
 
 
 def test_confirm_historical_job_with_zero_retained(migrated_database):
