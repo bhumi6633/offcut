@@ -3,6 +3,7 @@ name = "offcut-api"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "ezdxf==1.4.5",
     "fastapi==0.116.1",
     "offcut-engine==0.1.0",
     "pydantic==2.11.7",

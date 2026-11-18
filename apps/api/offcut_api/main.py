@@ -6,6 +6,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from .inspection import Inspection
+
 Coordinate = Annotated[
     float,
     Field(
@@ -25,22 +27,6 @@ class PolygonRequest(BaseModel):
         max_length=offcut_engine.MAX_VERTICES,
         description="Straight-edged outer ring, optionally closed by repeating the first pair.",
     )
-
-
-class Point(BaseModel):
-    x: float
-    y: float
-
-
-class Bounds(BaseModel):
-    min: Point
-    max: Point
-
-
-class Inspection(BaseModel):
-    area_mm2: float
-    bounds_mm: Bounds
-    vertex_count: int
 
 
 class Health(BaseModel):
@@ -92,11 +78,4 @@ def inspect_geometry(polygon: PolygonRequest) -> Inspection | JSONResponse:
         )
         return JSONResponse(status_code=422, content=payload.model_dump())
 
-    return Inspection(
-        area_mm2=result.area_mm2,
-        bounds_mm=Bounds(
-            min=Point(x=result.bounds_mm.min.x, y=result.bounds_mm.min.y),
-            max=Point(x=result.bounds_mm.max.x, y=result.bounds_mm.max.y),
-        ),
-        vertex_count=result.vertex_count,
-    )
+    return Inspection.from_native(result)
