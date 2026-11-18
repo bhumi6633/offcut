@@ -3,10 +3,13 @@ name = "offcut-api"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic==1.20.1",
     "ezdxf==1.4.5",
     "fastapi==0.116.1",
     "offcut-engine==0.1.0",
     "pydantic==2.11.7",
+    "psycopg[binary]==3.2.9",
+    "sqlalchemy==2.0.58",
     "python-multipart==0.0.34",
     "uvicorn==0.35.0",
 ]
