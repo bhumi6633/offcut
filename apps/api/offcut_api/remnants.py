@@ -64,7 +64,7 @@ class Proposal(BaseModel):
 
 
 proposal_select = """
-    SELECT p.*, r.job_id, stock.code AS parent_code, stock.status AS parent_status,
+    SELECT p.*, r.job_id, COALESCE(r.snapshot->'stock'->>'code', stock.code) AS parent_code, stock.status AS parent_status,
         (p.parent_revision=stock.revision AND stock.status='available') AS parent_is_current,
         (r.stale_at_creation OR r.job_revision<>jobs.revision OR p.parent_revision<>stock.revision) AS historical_run
     FROM remnant_proposals p

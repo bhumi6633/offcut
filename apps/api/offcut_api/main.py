@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from .database import PersistenceError, persistence_error, transaction, unavailable
 from .jobs import router as jobs_router
-from . import retained
+from . import completions
 from .remnants import router as remnants_router
 from .runs import router as runs_router
 from .stock import router as stock_router
@@ -59,7 +59,7 @@ def health() -> Health:
 def ready() -> Health:
     with transaction() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
-        if revision != "0005_remnant_proposals":
+        if revision != "0006_completions":
             raise unavailable()
     return Health()
 

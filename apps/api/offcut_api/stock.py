@@ -65,6 +65,7 @@ class Stock(StockInput):
     originating_run_id: UUID | None
     originating_job_id: UUID | None
     completion_id: UUID | None
+    consumed_completion_id: UUID | None
     status: StockStatus
     revision: int
     created_at: datetime
@@ -85,9 +86,10 @@ stock_select = """
            COALESCE(stock.polygon_area_mm2, stock.width_mm * stock.height_mm) AS net_area_mm2,
            jsonb_build_object('min', jsonb_build_object('x', 0, 'y', 0),
                'max', jsonb_build_object('x', stock.width_mm, 'y', stock.height_mm)) AS bounds_mm,
-           saved_runs.job_id AS originating_job_id
+           saved_runs.job_id AS originating_job_id, parent_completion.id AS consumed_completion_id
     FROM stock JOIN materials ON stock.material_id = materials.id
     LEFT JOIN saved_runs ON saved_runs.id = stock.originating_run_id
+    LEFT JOIN stock_completions AS parent_completion ON parent_completion.parent_stock_id = stock.id
 """
 
 
