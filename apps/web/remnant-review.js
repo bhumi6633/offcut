@@ -8,6 +8,39 @@ const rejectedCodes = new Set([
 ]);
 const query = new URLSearchParams(location.search);
 if (query.has("proposal") || query.has("completion")) setUpReview();
+if (query.has("lineage")) setUpLineage(query.get("lineage"));
+
+async function setUpLineage(id) {
+  document.body.dataset.remnantReview = "";
+  document.getElementById("stock-lineage-panel").hidden = false;
+  const status = document.getElementById("lineage-status");
+  status.textContent = "Loading confirmed stock ancestry…";
+  try {
+    const lineage = await apiJSON("/api/stock/" + encodeURIComponent(id) + "/lineage");
+    const list = document.getElementById("lineage-stocks");
+    for (const stock of lineage.stocks) {
+      const row = document.createElement("li");
+      row.className = "bg-surface-container rounded p-space-sm flex flex-col gap-space-xs";
+      const heading = document.createElement("strong");
+      heading.textContent = stock.code + " · " + stock.status;
+      row.append(heading);
+      if (stock.parent_origin_mm) {
+        const position = document.createElement("p");
+        position.textContent = "Local origin in parent: (" + stock.parent_origin_mm.x +
+          ", " + stock.parent_origin_mm.y + ") mm";
+        const source = document.createElement("a");
+        source.href = sourceRunLink(stock.originating_job_id, stock.originating_run_id, stock.originating_algorithm);
+        source.className = "text-secondary";
+        source.textContent = "Open source run for " + stock.code;
+        row.append(position, source);
+      }
+      list.append(row);
+    }
+    status.textContent = lineage.truncated ? "Showing the most recent 64 generations." : "Oldest stock first";
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
 
 async function setUpReview() {
   const byId = (id) => document.getElementById(id);
@@ -195,6 +228,11 @@ async function setUpReview() {
     for (const piece of result.retained) {
       const row = document.createElement("li");
       row.textContent = piece.code + " · " + areaLabel(piece.area_mm2) + (piece.location ? " · " + piece.location : "");
+      const lineage = document.createElement("a");
+      lineage.className = "text-secondary";
+      lineage.href = "stock-register.html?lineage=" + encodeURIComponent(piece.stock_id);
+      lineage.textContent = "View generation history for " + piece.code;
+      row.append(" · ", lineage);
       list.append(row);
     }
     box.append(list);

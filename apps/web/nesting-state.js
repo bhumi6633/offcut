@@ -51,5 +51,6 @@ export function makeNestingRequest(parts, state) {
 }
 
 export function strategyLabel(id) {
+  if (id === "contour_stock_v2") return "Contour on remnant";
   return id === "contour_candidate_v1" ? "Contour candidate" : "Shelf baseline";
 }

@@ -28,7 +28,7 @@ if (filters) {
     if (stock.geometry_kind === "polygon") {
       const description = document.createElement("p");
       description.textContent = "Confirmed polygon remnant · " + areaLabel(stock.net_area_mm2) +
-        " usable outline · nesting requires rectangular stock";
+        " usable outline";
       const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       svg.setAttribute("class", "w-full h-28");
       svg.setAttribute("role", "img");
@@ -36,16 +36,28 @@ if (filters) {
       drawRemainder(svg, {
         width_mm: stock.width_mm, height_mm: stock.height_mm, components: [], placed_outlines_mm: [],
       }, [stock.geometry.outer]);
-      const disabled = document.createElement("button");
-      disabled.type = "button";
-      disabled.disabled = true;
-      disabled.className = "planning-action self-start";
-      disabled.textContent = "Load to nest bed";
+      const supported = Array.isArray(stock.geometry?.outer) && stock.geometry.outer.length >= 3 && stock.parent_origin_mm;
+      let load;
+      if (supported && stock.status === "available") {
+        load = document.createElement("a");
+        load.href = "workspace.html?stock=" + encodeURIComponent(stock.id);
+      } else {
+        load = document.createElement("button");
+        load.type = "button";
+        load.disabled = true;
+        description.textContent += supported ? " · Stock is " + stock.status : " · Unsupported stock geometry";
+      }
+      load.className = "planning-action self-start";
+      load.textContent = "Load to nest bed";
       const source = document.createElement("a");
       source.className = "text-secondary";
       source.href = sourceRunLink(stock.originating_job_id, stock.originating_run_id, stock.originating_algorithm);
       source.textContent = "Open source saved run";
-      article.append(svg, description, disabled, source);
+      const genealogy = document.createElement("a");
+      genealogy.href = "stock-register.html?lineage=" + encodeURIComponent(stock.id);
+      genealogy.className = "text-secondary";
+      genealogy.textContent = "View stock generation history";
+      article.append(svg, description, load, source, genealogy);
     } else if (stock.status !== "consumed") {
       const edit = document.createElement("a");
       edit.className = "text-secondary";

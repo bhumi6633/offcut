@@ -83,7 +83,7 @@ const fixture = (name) => path.resolve(__dirname, '../../fixtures/dxf', name + '
     const child = page.locator('article').filter({ has: page.getByRole('heading', { name: childCode, exact: true }) });
     await parent.getByText(/· consumed/).waitFor();
     await child.getByText(/· available/).waitFor();
-    assert.equal(await child.getByRole('button', { name: 'Load to nest bed' }).isDisabled(), true);
+    assert.match(await child.getByRole('link', { name: 'Load to nest bed' }).getAttribute('href'), /workspace\.html\?stock=/);
     await child.getByRole('link', { name: 'Open source saved run' }).click();
     await page.locator('#nesting-inspector-summary').getByText(/Validated · Saved run/).waitFor();
     assert.match(page.url(), /part-details\.html\?job=.*&run=/);

@@ -62,7 +62,7 @@ export function setUpRemnantInspector(nesting) {
     const run = encodeURIComponent(entry.get("run"));
     apiJSON("/api/jobs/" + job + "/runs/" + run).then((saved) => {
       const selected = entry.get("algorithm") || saved.result.recommended_algorithm;
-      const result = saved.mode === "comparison"
+      const result = saved.result.shelf
         ? saved.result[selected === "contour_candidate_v1" ? "contour" : "shelf"] : saved.result;
       nesting.showSourceRun(result, saved);
       status.textContent = nominalLabel;

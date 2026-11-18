@@ -80,8 +80,9 @@ function render() {
   if (state.parts.length) {
     queue.append(queueButton("Show demo layout", null, !part && !nesting.active()));
   }
-  const showReal = Boolean(part) || nesting.active();
-  preview.hidden = inspector.hidden = !part || nesting.active();
+  const showReal = Boolean(part) || nesting.active() || nesting.hasStock();
+  inspector.hidden = !part || nesting.active();
+  preview.hidden = inspector.hidden || nesting.hasStock();
   demos.forEach((element) => { element.hidden = showReal; });
   byId("dxf-queue-label").textContent = showReal ? "IMPORTED DXF" : "DEMO QUEUE (4 ENTRIES)";
   nesting.render();

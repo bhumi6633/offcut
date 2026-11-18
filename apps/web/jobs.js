@@ -41,6 +41,7 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
   let busy = false;
   let stockRows = [];
   let stockRequest = null;
+  let stockLink = new URLSearchParams(location.search).get("stock");
 
   function fields() {
     return {
@@ -92,6 +93,11 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
     byId("job-reload").disabled = busy;
     byId("job-copy").disabled = busy;
     byId("job-run-open").disabled = busy;
+    const irregular = nesting.hasStock();
+    const mode = byId("job-mode");
+    mode.options[0].textContent = irregular ? "Contour on remnant" : "Compare shelf and contour";
+    mode.options[1].disabled = irregular;
+    if (irregular) mode.value = "comparison";
     byId("nesting-form").elements.width.readOnly = Boolean(stock.value);
     byId("nesting-form").elements.height.readOnly = Boolean(stock.value);
   }
@@ -99,7 +105,10 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
   function displayStock(selected) {
     stock.replaceChildren(new Option("Manual sheet dimensions", ""));
     for (const item of stockRows) {
-      stock.add(new Option(item.code + " · " + item.width_mm + " × " + item.height_mm + " mm", item.id));
+      const label = item.geometry_kind === "polygon"
+        ? item.code + " · polygon remnant · " + item.net_area_mm2 + " mm²"
+        : item.code + " · " + item.width_mm + " × " + item.height_mm + " mm";
+      stock.add(new Option(label, item.id));
     }
     if (selected && !stockRows.some((item) => item.id === selected)) {
       stock.add(new Option("Saved sheet · verify availability", selected));
@@ -141,15 +150,26 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
     const controller = new AbortController();
     stockRequest = controller;
     const filters = new URLSearchParams({
-      grade: material.grade, thickness_mm: material.thickness_mm, status: "available", geometry_kind: "rectangle", limit: 100,
+      grade: material.grade, thickness_mm: material.thickness_mm, status: "available", limit: 100,
     });
     try {
       const rows = await apiJSON("/api/stock?" + filters, { signal: controller.signal });
       if (stockRequest !== controller) return;
       stockRows = rows;
       displayStock(stock.value);
+      const current = stockRows.find((item) => item.id === stock.value);
+      if (current) nesting.setStock(current);
+      const state = nesting.getState();
+      if (state.savedRun && stock.value && (!current ||
+          (state.recordedStock?.id === current.id && state.recordedStock.revision !== current.revision))) {
+        nesting.markHistorical(state.savedRun);
+      }
       update();
-      if (showMessage) status.textContent = rows.length ? rows.length + " compatible sheets shown." : "No compatible available sheets.";
+      if (stock.value && !current) {
+        status.textContent = "The selected stock is no longer available or compatible.";
+      } else if (showMessage) {
+        status.textContent = rows.length ? rows.length + " compatible sheets shown." : "No compatible available sheets.";
+      }
     } catch (error) {
       if (stockRequest === controller && showMessage) status.textContent = error.message;
     }
@@ -229,7 +249,7 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
 
   function showRun(run) {
     shownRun = run;
-    const comparison = run.mode === "comparison";
+    const comparison = Boolean(run.result.shelf);
     byId("job-run-strategy-field").hidden = !comparison;
     const selected = strategy.value === "recommended"
       ? (run.result.recommended_algorithm === "contour_candidate_v1" ? "contour" : "shelf") : strategy.value;
@@ -246,12 +266,14 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
       stockRequest = null;
       stockRows = [];
       displayStock(null);
+      nesting.setStock(null, { draftChange: true });
+      return;
     }
     nesting.changed();
   });
   stock.addEventListener("change", () => {
     const selected = stockRows.find((item) => item.id === stock.value);
-    if (selected) nesting.setSheet(selected.width_mm, selected.height_mm);
+    nesting.setStock(selected ?? null, { draftChange: true });
   });
   document.addEventListener("offcut:draft-change", () => { remember(); update(); });
   byId("job-stock").addEventListener("click", () => loadStock());
@@ -260,10 +282,15 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
   byId("job-copy").addEventListener("click", () => saveJob(true));
   solve.addEventListener("click", () => perform(async () => {
     if (dirty()) return;
+    const started = signature();
     const run = await apiJSON("/api/jobs/" + info.id + "/runs", {
       method: "POST", data: { revision: info.revision, mode: byId("job-mode").value },
     });
     await loadRuns(run.id);
+    if (started !== signature()) {
+      status.textContent = "The run was saved. Your newer draft selection was kept.";
+      return;
+    }
     strategy.value = "recommended";
     showRun(run);
   }));
@@ -274,6 +301,36 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
     showRun(run);
   }));
   strategy.addEventListener("change", () => { if (shownRun) showRun(shownRun); });
+
+  async function selectLinkedStock(id) {
+    const before = signature();
+    try {
+      const item = await apiJSON("/api/stock/" + encodeURIComponent(id));
+      if (before !== signature()) {
+        status.textContent = "Draft changed while loading stock. Select stock again to keep working.";
+        return;
+      }
+      if (item.status !== "available") throw new Error("This stock is " + item.status + ".");
+      if (item.geometry_kind !== "polygon" || !item.geometry?.outer?.length || !item.parent_origin_mm) {
+        throw new Error("This remnant has unsupported outline or alignment data.");
+      }
+      const current = fields();
+      if ((current.grade.trim() && current.grade.trim().toUpperCase() !== item.grade) ||
+          (current.thickness_mm && Number(current.thickness_mm) !== Number(item.thickness_mm))) {
+        throw new Error("This remnant is incompatible with the draft material or thickness.");
+      }
+      form.elements.grade.value = item.grade;
+      form.elements.thickness_mm.value = item.thickness_mm;
+      stockRows = [item];
+      displayStock(item.id);
+      nesting.setStock(item, { draftChange: true });
+      status.textContent = "Loaded " + item.code + " for planning.";
+      history.replaceState(null, "", "workspace.html");
+      loadStock(false);
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }
 
   function initialize() {
     useFields(info.fields ?? {});
@@ -288,7 +345,13 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
         status.textContent = "Could not confirm the current status of the saved run.";
       });
     }
-    loadStock(false);
+    if (stockLink) {
+      const id = stockLink;
+      stockLink = null;
+      selectLinkedStock(id);
+    } else {
+      loadStock(false);
+    }
   }
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) {

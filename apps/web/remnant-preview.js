@@ -18,11 +18,13 @@ export function drawRemainder(svg, nominal, retained = []) {
   const { width_mm: width, height_mm: height } = nominal;
   const padding = Math.max(width, height) * 0.04;
   svg.setAttribute("viewBox", [-padding, -padding, width + 2 * padding, height + 2 * padding].join(" "));
-  svg.replaceChildren(svgElement("rect", { width, height, class: "remnant-stock" }));
   function path(rings, className) {
     const d = rings.map((ring) => "M " + ring.map(([x, y]) => x + "," + (height - y)).join(" L ") + " Z").join(" ");
     return svgElement("path", { d, class: className, "fill-rule": "evenodd" });
   }
+  svg.replaceChildren(nominal.stock_outline_mm
+    ? path([nominal.stock_outline_mm], "remnant-stock")
+    : svgElement("rect", { width, height, class: "remnant-stock" }));
   for (const region of nominal.components) svg.append(path([region.outer, ...region.holes], "remnant-nominal"));
   for (const outline of nominal.placed_outlines_mm) svg.append(path([outline], "remnant-occupied"));
   for (const outline of retained) svg.append(path([outline], "remnant-retained"));

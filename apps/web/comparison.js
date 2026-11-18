@@ -62,7 +62,11 @@ function draw(svg, strategy) {
   const padding = Math.max(width, height) * 0.05;
   svg.setAttribute("viewBox", [-padding, -padding, width + 2 * padding, height + 2 * padding].join(" "));
   svg.setAttribute("aria-label", strategyLabel(strategy.algorithm) + " layout, CAD Y up");
-  svg.replaceChildren(shape("rect", { class: "compare-sheet", width, height }));
+  const stock = strategy.stock_region?.outline_mm;
+  svg.replaceChildren(stock
+    ? shape("polygon", { class: "compare-sheet nesting-stock-polygon",
+        points: stock.map(([x, y]) => x + "," + (height - y)).join(" ") })
+    : shape("rect", { class: "compare-sheet", width, height }));
   for (const placement of strategy.placements) {
     svg.append(shape("polygon", {
       class: "compare-part",
@@ -113,7 +117,44 @@ function card(name, strategy, stale) {
   return article;
 }
 
+function renderIrregular(state) {
+  const result = state.result?.algorithm === "contour_stock_v2" ? state.result : null;
+  run.disabled = true;
+  apply.disabled = true;
+  byId("compare-results").hidden = false;
+  byId("compare-actions").hidden = true;
+  message("Save and solve the job in the workspace to run the contour strategy against the selected remnant.");
+  byId("compare-deltas").textContent = "Shelf baseline · Not applicable to polygon stock.";
+  const rows = [];
+  const baseline = element("article", "rounded bg-surface-container p-space-lg",
+    "Shelf baseline · Not applicable");
+  rows.push(baseline);
+  if (result) {
+    const metrics = result.metrics;
+    const qualifier = state.stale || state.recordedStock?.id !== state.selectedStock?.id ? " · Previous result" : "";
+    rows.push(element("article", "rounded bg-surface-container p-space-lg",
+      "Contour on remnant · Validated" + qualifier + " · " + number.format(metrics.utilization_percent) +
+      "% utilization · " + metrics.placed_count + " / " + metrics.requested_count + " placed · " +
+      number.format(metrics.sheet_area_mm2) + " mm² stock · " +
+      number.format(result.solve_duration_ms) + " ms solve · " +
+      number.format(result.validation_duration_ms) + " ms validation · " +
+      result.candidate_evaluations + " candidates" +
+      (result.search_complete ? "" : " · " + (limitLabels[result.stop_reason] || result.stop_reason))));
+    byId("compare-preview-name").textContent = "Contour on remnant preview" + qualifier;
+    draw(byId("compare-preview"), result);
+  } else {
+    byId("compare-preview-name").textContent = "No validated contour result for this stock.";
+    byId("compare-preview").replaceChildren();
+  }
+  cards.replaceChildren(...rows);
+}
+
 function render() {
+  const state = readNestingState();
+  if (state.selectedStock?.geometry_kind === "polygon") {
+    renderIrregular(state);
+    return;
+  }
   const body = request();
   const stale = saved && saved.signature !== JSON.stringify(body);
   run.disabled = !body.parts.length;
@@ -139,6 +180,7 @@ function render() {
 }
 
 run.addEventListener("click", async () => {
+  if (readNestingState().selectedStock?.geometry_kind === "polygon") return;
   pending?.abort();
   const controller = new AbortController();
   pending = controller;
@@ -181,6 +223,7 @@ run.addEventListener("click", async () => {
 });
 
 apply.addEventListener("click", () => {
+  if (readNestingState().selectedStock?.geometry_kind === "polygon") return;
   if (!saved || saved.signature !== JSON.stringify(request())) {
     render();
     return;
@@ -188,7 +231,7 @@ apply.addEventListener("click", () => {
   const result = saved.result[saved.selected];
   const state = readNestingState();
   const applied = saveNestingState({
-    ...state, result, active: true, stale: false, previous: false, savedRun: null, savedRunJob: null, resultPartNames: null,
+    ...state, result, active: true, stale: false, previous: false, savedRun: null, savedRunJob: null, resultPartNames: null, recordedStock: null,
     selectedInstance: result.placements[0]?.instance_id,
   });
   if (applied) location.href = "workspace.html";

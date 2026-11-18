@@ -1,6 +1,6 @@
 # Offcut
 
-Offcut is a sheet-metal nesting project. Offcut imports DXF part outlines and generates deterministic, independently validated baseline layouts on one rectangular sheet.
+Offcut is a sheet-metal nesting project. Offcut imports DXF part outlines and generates independently validated layouts on one rectangular sheet or confirmed remnant.
 
 ## Run locally
 
@@ -95,6 +95,12 @@ Apply the latest migration with `uv --directory apps/api run --locked alembic up
 Only select **Confirm cut and register retained pieces** when the actual cut and usable physical pieces match the attestation. Each child needs a unique stock code. Zero retained pieces is also supported. After confirmation, the Stock library shows the consumed parent and available child records with source-run lineage. Do not use nominal geometry as a physical measurement. There is no correction or reversal workflow in this milestone.
 
 The PostgreSQL and Chrome test commands below include proposal, validation and confirmation. [Geometry, transaction and idempotency contract](docs/remnants.md)
+
+## Nest on a confirmed remnant
+
+Apply the latest Alembic migration. In **Stock library**, find an available confirmed remnant and select **Load to nest bed**. The workspace shows its polygon and actual area. Import parts, save a materially compatible job, and select **Solve saved job**. The comparison page marks the shelf baseline unavailable for polygon stock and shows the validated contour result when one is available.
+
+Reopen the saved run to see its recorded outline and placements. Use **Inspect placement → Preview nominal remainder** and the existing confirmation workflow to register another generation. **View stock generation history** shows the parent chain and each child's origin in its parent. [Stock-local coordinates, search limits and API](docs/irregular-stock.md)
 
 ## Build and test
 
