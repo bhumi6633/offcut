@@ -90,3 +90,23 @@ apps/api/.venv/bin/python fixtures/run_nesting_comparison.py --suite all \
 ```
 
 The slowest observed median native solve was 3.705 ms for slanted stock and stopped at the 2,000-evaluation cap. Independent plus internal validation was far smaller at a 0.026 ms median. Profile candidate generation and evaluation on that fixture and the construction-limited larger job before changing the work limits. The sample is synthetic and too small for tail-latency claims. Plans remain single-stock and bounded, production-grade parser isolation is unavailable, and confirmed inventory has no correction or reversal workflow.
+
+## Milestone 11 verification
+
+| Execution environment | Outcome |
+| --- | --- |
+| Local native | **Passing.** All 139 API tests passed on isolated PostgreSQL 14.18. The native Release and ASan/UBSan suites passed. Both demo modes passed. The external demo produced real background results after a worker restart, and re-reading its record after an API restart and a full API, worker and PostgreSQL shutdown/start returned the same saved run, inventory status, lineage and parsed exports. The worker suite exercised cancellation and expired leases. Chrome results above are from milestone 10. |
+| Containerized | **Not run.** `docker compose version` failed because the Docker CLI was missing. The shared application image, PostgreSQL 16.9, external demo, worker and API restart, full stack restart, and browser connection to the container were not exercised locally. YAML parsing verified the configuration structure. [Exact Compose commands](container-demo.md) |
+| Hosted CI | **Unverified at `08ff64fa31a5678d9a9497114b0dfb5018fc0c1f`.** GitHub CLI had no authenticated session, and the unauthenticated Actions API request for this SHA returned HTTP 404. No hosted run or tested SHA could be obtained. The [workflow](../.github/workflows/verify.yml) adds sanitizer and persistent Compose smoke checks. |
+
+Native verification used a dedicated UTF-8 `offcut_demo_*` database, a separate `offcut_test_*` database, the existing locked environment, and the following commands. The API and worker ran in separate host processes for the two external-mode commands.
+
+```sh
+uv --directory apps/api run --locked alembic upgrade head
+uv --directory apps/api run --locked python -m pytest
+apps/api/.venv/bin/python tests/e2e/two_job_demo.py --port 8010
+apps/api/.venv/bin/python tests/e2e/two_job_demo.py --port 8011 --record "$demo_dir/result.json"
+apps/api/.venv/bin/python tests/e2e/two_job_demo.py --port 8011 --verify "$demo_dir/result.json"
+```
+
+The local demo recommendation and the manufacturing and geometry limits above still apply. The milestone 10 benchmark artifacts remain the measured evidence for solver behavior.

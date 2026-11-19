@@ -4,6 +4,8 @@ Offcut is a sheet-metal nesting project. Offcut imports DXF part outlines and ge
 
 ## Run locally
 
+For an all-container setup, use the [isolated Compose demo](docs/container-demo.md). The commands below run the application on the host.
+
 Install Python 3.12, uv, CMake 3.20 or newer, a C++20 compiler, and Docker Compose. From the repository root:
 
 ```sh
@@ -118,7 +120,7 @@ Start the API and apply migrations as above. In a separate terminal with the sam
 uv --directory apps/api run --locked python -m offcut_api.worker --concurrency 1
 ```
 
-For the Compose worker, copy `OFFCUT_WORKER_DATABASE_URL` from the example environment and adjust it for your local database credentials. After migrating, run `docker compose up -d --build worker`.
+For a containerized worker, configure `OFFCUT_CONTAINER_DATABASE_URL` and follow the [shared image build, migration, and startup steps](docs/container-demo.md).
 
 Save a job, then open **Solve in background** from the workspace or use **Solver settings**. Choose a saved job revision and submit. **Convergence & workers** shows actual operation state, elapsed time, available work counters, cancellation, and a read-only link to validated results. Navigating away leaves work running. An interrupted submission must be retried with its original key. [Operation states, deadlines and recovery](docs/background-solves.md)
 

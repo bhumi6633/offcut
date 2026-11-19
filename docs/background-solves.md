@@ -36,4 +36,4 @@ The worker publishes measured candidate evaluations and completed strategy passe
 - `GET /api/jobs/{job_id}/solve-operations` returns recent operations with bounded `limit` and `offset`.
 - `POST /api/solve-operations/{id}/cancel` requests cancellation. The immutable result uses the existing saved-run endpoint.
 
-Run Alembic migrations, then start the separate worker with `uv --directory apps/api run --locked python -m offcut_api.worker --concurrency 1` in a terminal with the same database URL as the API. For a containerized worker, use `docker compose up -d --build worker` after migrating. The example environment has distinct PostgreSQL URLs for the host and Compose service network. A running worker is needed to sweep expired operations.
+Run Alembic migrations, then start the separate worker with `uv --directory apps/api run --locked python -m offcut_api.worker --concurrency 1` in a terminal with the same database URL as the API. For a containerized worker, follow the [Compose build and startup steps](container-demo.md). The host and Compose service network use distinct PostgreSQL URLs. A running worker is needed to sweep expired operations.
