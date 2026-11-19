@@ -1,6 +1,10 @@
 # Offcut
 
-Offcut is a sheet-metal nesting project. Offcut imports DXF part outlines and generates independently validated layouts on one rectangular sheet or confirmed remnant.
+Offcut helps fabricators plan where flat sheet-metal parts fit before a cut. Import part outlines from DXF, compare shelf and contour layouts on one rectangular sheet, or nest on a confirmed remnant. The native engine checks each placement independently of the search. Saved runs can be exported as DXF, SVG, JSON, or CSV planning files.
+
+A nominal remainder estimates the material left by a layout. Only a physical confirmation consumes stock and registers a usable piece. The scanner, machine telemetry, and machine output shown in the design are previews or unavailable.
+
+[Quickstart](#run-locally) · [Two-job browser walkthrough](docs/demo-walkthrough.md) · [Architecture](docs/architecture.md) · [Measured benchmarks](benchmarks/release-readiness/summary.md) · [Current limits](docs/release-readiness.md#benchmark-evidence-and-remaining-limits)
 
 ## Run locally
 
@@ -43,7 +47,7 @@ Stop Uvicorn and the worker with Ctrl-C in their terminals. Run `docker compose 
 
 ## Verify the local demo
 
-Run the [isolated two-job demo](docs/release-readiness.md#run-the-isolated-two-job-demo) to import, solve, inspect, simulate a retained-piece confirmation, reuse the remnant, and parse four planning exports. The [release-readiness report](docs/release-readiness.md) lists the verified capabilities, benchmark measurements, and limits.
+Follow the [two-job browser walkthrough](docs/demo-walkthrough.md) to try the workflow yourself. For automated API and worker verification, run the [isolated two-job demo](docs/release-readiness.md#run-the-isolated-two-job-demo) to import, solve, inspect, simulate a retained-piece confirmation, reuse the remnant, and parse four planning exports. The [release-readiness report](docs/release-readiness.md) lists the verified capabilities, benchmark measurements, and limits.
 
 ## Import a DXF part
 
