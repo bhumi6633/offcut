@@ -1,0 +1,92 @@
+# Local demo readiness
+
+Offcut is ready for a loopback-only, synthetic local demo. The verified workflow imports one DXF outline per part, plans one sheet or remnant, saves its validated geometry, records a simulated confirmation, reuses the remnant, and exports planning files. Offcut assumes one trusted local workspace. It has no authentication, tenant isolation, or public deployment configuration. Keep the PostgreSQL port and API on loopback.
+
+## Capability inventory
+
+| Capability | Status | Evidence |
+| --- | --- | --- |
+| C++ geometry inspection and Python bindings | Verified working | [Geometry and bindings](../packages/engine/src) · Fresh Release extension build and [Python geometry tests](../apps/api/tests/test_geometry.py) · C++ Release and ASan/UBSan |
+| DXF import and units | Verified working | [Importer](../apps/api/offcut_api/dxf_import.py) · [Multipart tests](../apps/api/tests/test_dxf_upload.py) cover malformed files, unit retry, and upload spool cleanup · Chrome unit retry |
+| Rectangular shelf baseline | Verified working | [Native shelf solver](../packages/engine/src/nesting.cpp) · [Nesting tests](../apps/api/tests/test_nesting.py) · Job 1 in the live demo |
+| Contour-aware placement | Verified working | [Native contour search](../packages/engine/src/contour_search.cpp) · [Comparison tests](../apps/api/tests/test_comparison.py) · Measured interlock and work-limited partial layouts |
+| Independent validation | Verified working | [Native validator](../packages/engine/src/layout_validation.cpp) · [Worker validation](../apps/api/offcut_api/worker_validation.py) · Demo rechecks both layouts through the compiled extension |
+| Saved jobs and immutable runs | Verified working | [Job](../apps/api/offcut_api/jobs.py) and [run](../apps/api/offcut_api/runs.py) routes · [Run tests](../apps/api/tests/test_runs.py) · API restart and exact second-run reload |
+| Rectangular stock inventory | Verified working | [Inventory API](../apps/api/offcut_api/stock.py) · [Inventory tests](../apps/api/tests/test_stock.py) · Live stock registration and Chrome edit/archive |
+| Nominal remainder proposals | Verified working | [Proposal API](../apps/api/offcut_api/remnants.py) · [Remainder tests](../apps/api/tests/test_remnants.py) cover holes, containment, read-only behaviour, and area |
+| Confirmed remnants and atomic consumption | Verified working | [Completion transaction](../apps/api/offcut_api/completions.py) · Live demo observes consumption and exact same-key replay · [Rollback and concurrency tests](../apps/api/tests/test_remnants.py) |
+| Irregular nesting and multi-generation lineage | Verified working | [Stock containment](../packages/engine/src/contour_geometry.cpp) · Demo uses actual polygon area · [Three-generation API tests](../apps/api/tests/test_irregular_stock.py) and [Chrome lineage](../tests/web/irregular-stock.cjs) |
+| Background execution, cancellation, leases and recovery | Verified working | [Worker](../apps/api/offcut_api/worker.py) and [lease queue](../apps/api/offcut_api/solve_queue.py) · [Operation](../apps/api/tests/test_operations.py) and [worker](../apps/api/tests/test_worker.py) tests · Live worker in demo |
+| DXF, SVG, JSON and CSV | Verified working | [Export route](../apps/api/offcut_api/exports.py) · [Export tests](../apps/api/tests/test_layout_export.py) · Four parsed downloads for each live layout and four actual Chrome downloads |
+| Reproducible benchmarks | Verified working | [Native CLI](../fixtures/run_nesting_comparison.py) · [Determinism smoke test](../apps/api/tests/test_benchmarks.py) · [Release run](../benchmarks/release-readiness/summary.md) |
+| Approved UI integration | Verified working for core planning flows | [Approved reference](../reference/offcut-frontend) matched the pre-milestone commit · [Browser checks](../tests/web) exercised all ten workspace pages and the homepage. Layout measurements were checked at 1440 px and 390 px, with keyboard DXF upload at 390 px. |
+| Scanner integration, live machine telemetry, NC/TAP/DNC, PDF setup, factory savings | Deliberately unsupported | The approved interface includes labelled examples and previews. Planning exports contain geometry and audit data for downstream review. |
+
+## Architecture and input constraints
+
+FastAPI serves the static HTML/CSS/JavaScript workspace and the API. There is no frontend build step. PostgreSQL holds drafts, stock revisions, immutable run snapshots, idempotent completions, and leased background operations. The worker supervises a subprocess that invokes the C++20 engine through pybind11. Independent native checks verify geometry before saving worker results and generating planning exports. [Architecture](architecture.md) · [Background operations](background-solves.md) · [Export contract](layout-exports.md)
+
+Import accepts up to 5 MiB of ASCII DXF with one closed, straight-edge modelspace LWPOLYLINE in standard XY. It accepts declared millimetres or inches and requires an explicit choice when drawing units are absent. There are at most 1,024 vertices, including a repeated closing vertex. Coordinates must be finite and within ±1,000,000 mm. Nesting accepts one stock region, up to 64 part types and 256 instances, and rotations of 0° or an optional 90°. Contour search has tighter work and geometry limits, including 24 instances, and can return valid partial or empty layouts. Confirmed remnant stock requires a simple hole-free outline. Nominal proposals can contain holes, including where an imported retained piece can fit within a hole-bearing remainder. [DXF constraints](dxf-import.md) · [Nesting and precision](nesting.md) · [Remnant constraints](remnants.md)
+
+## Run the isolated two-job demo
+
+From the repository root, use a dedicated Compose project and port. The example uses [the local prerequisites](../README.md#run-locally).
+
+```sh
+uv --directory apps/api sync --locked
+(
+  set -e
+  export POSTGRES_USER=offcut POSTGRES_PASSWORD=offcut_demo_local
+  export POSTGRES_DB=offcut_demo_local OFFCUT_POSTGRES_PORT=55449
+  export OFFCUT_DATABASE_URL=postgresql+psycopg://offcut:offcut_demo_local@127.0.0.1:55449/offcut_demo_local
+  docker compose --project-name offcut-demo up -d --wait postgres
+  trap 'docker compose --project-name offcut-demo stop postgres' EXIT
+  apps/api/.venv/bin/python tests/e2e/two_job_demo.py --port 8010
+)
+```
+
+For an existing loopback PostgreSQL server, first create a separate UTF-8 database named `offcut_demo_*` and set `OFFCUT_DATABASE_URL` to it. Run the same Python command. The script migrates that database, starts a real worker and API, verifies readiness, and stops its own processes in a finally block. Each invocation creates unique records marked **SYNTHETIC DEMO**. Submission and simulated confirmation use replay keys. The script leaves database records and volumes intact.
+
+1. Import `concave.dxf` and solve on a 100 × 100 mm sheet. Inspect the validated 600 mm² placement and the 9,400 mm² nominal remainder.
+2. Review the retained component and record **simulated physical confirmation**. The demo checks that the parent is consumed, the child is available, and an identical confirmation returns the same child.
+3. Import `remnant_arm.dxf` into a second job and nest on the child. The demo measured 4,000 mm² placed on 9,400 mm² of stock, or about 42.55% utilization.
+4. Restart the API, reopen the second run, check lineage, and parse DXF, SVG, JSON, and CSV. To inspect the generated jobs interactively, start the [local API and frontend](../README.md#run-locally) with the same demo database URL and open a **SYNTHETIC DEMO** job.
+
+## Observed verification
+
+| Outcome | Check |
+| --- | --- |
+| Passing | Fresh temporary checkout and `uv --directory apps/api sync --locked --no-cache` compiled the engine and installed the locked API dependencies. `npm ci --prefix tests/web` installed the browser tooling. |
+| Passing | PostgreSQL 14.18 with UTF-8, all eight Alembic migrations, 139 API tests, two full demo invocations, and a real connection failure returning structured HTTP 503. |
+| Passing | CMake Release and combined AddressSanitizer/UndefinedBehaviorSanitizer Debug builds each passed the 26 native test cases. The new fixed cases check stock and part winding, translated source coordinates, and rejection as spacing increases for fixed placements. Existing native cases check precision, transforms, concave notches, intersections, and remainder area. Save/load and export geometry are also checked in the demo. |
+| Passing | Chrome ran `test`, `test:persistence`, `test:background`, and `test:exports`. These cover loading, empty, stale and failed states, draft retention on revision conflict, completion retry after a lost response, and keyboard upload. |
+| Passing | Failure tests verify queued and running cancellation, child and temporary directory cleanup, expired lease recovery, stale-attempt fencing, job edits or consumption after a worker claims a job, malformed DXF, incompatible stock, partial and empty layouts, and rejection of corrupt exports. |
+| Initial failure, resolved locally | PostgreSQL initialized with the C locale alone used SQL_ASCII. Psycopg reported server version bytes and SQLAlchemy rejected them. Dedicated UTF-8 databases resolved the setup failure. The first sandboxed Catch2 download failed DNS resolution. The native Release build fetched the pinned archive successfully with network access. The sanitizer build used an existing copy of the same pinned Catch2 version. |
+| Not run | Docker and Compose are unavailable here. The Compose path and the GitHub-hosted workflow were added or documented but were not observed running. The equivalent application checks ran locally against PostgreSQL 14.18. PostgreSQL 16.9 and the worker container remain unverified in this environment. |
+
+Native configuration and sanitizer commands follow. Use an existing extracted Catch2 v3.8.1 source path with `-DFETCHCONTENT_SOURCE_DIR_CATCH2=...` when offline.
+
+```sh
+cmake -S packages/engine -B build/engine -DCMAKE_BUILD_TYPE=Release -DOFFCUT_BUILD_PYTHON=OFF -DOFFCUT_BUILD_TESTS=ON
+cmake --build build/engine
+ctest --test-dir build/engine --output-on-failure
+cmake -S packages/engine -B build/sanitized -DCMAKE_BUILD_TYPE=Debug \
+  -DOFFCUT_BUILD_PYTHON=OFF -DOFFCUT_BUILD_TESTS=ON \
+  -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' \
+  -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=address,undefined'
+cmake --build build/sanitized
+UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir build/sanitized --output-on-failure
+```
+
+With a dedicated test database and a loopback API on port 8011, run the [API and Chrome test commands](../README.md#build-and-test). Start and stop local services using the [local service instructions](../README.md#run-locally).
+
+## Benchmark evidence and remaining limits
+
+The clean Release re-run at `f5d923b` measured five repetitions after two warm-ups on Clang 18.1.8 and arm64 macOS. Of 100 rows, 90 passed validation and 10 were shelf entries inapplicable to polygon stock. There were no invalid results or deadline stops. Contour gained 36 percentage points on interlocking, tied on four rectangular fixtures, trailed shelf by 1.34 points on mixed sizes and 1.17 on the larger fixture, and reached its geometry limit on the 25-instance fixture. Geometry hashes, stop reasons and utilization matched the prior benchmark. The report lists fallback recommendations separately. [Summary](../benchmarks/release-readiness/summary.md) · [JSON](../benchmarks/release-readiness/results.json) · [CSV](../benchmarks/release-readiness/trials.csv)
+
+```sh
+apps/api/.venv/bin/python fixtures/run_nesting_comparison.py --suite all \
+  --warmups 2 --repetitions 5 --deadline-ms 300 --output benchmarks/generated/release-readiness
+```
+
+The slowest observed median native solve was 3.705 ms for slanted stock and stopped at the 2,000-evaluation cap. Independent plus internal validation was far smaller at a 0.026 ms median. Profile candidate generation and evaluation on that fixture and the construction-limited larger job before changing the work limits. The sample is synthetic and too small for tail-latency claims. Plans remain single-stock and bounded, production-grade parser isolation is unavailable, and confirmed inventory has no correction or reversal workflow.

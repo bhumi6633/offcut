@@ -7,7 +7,7 @@ Offcut is a sheet-metal nesting project. Offcut imports DXF part outlines and ge
 Install Python 3.12, uv, CMake 3.20 or newer, a C++20 compiler, and Docker Compose. From the repository root:
 
 ```sh
-cp .env.example .env
+test -f .env || cp .env.example .env
 set -a
 . ./.env
 set +a
@@ -29,12 +29,19 @@ In another terminal, submit the 100 × 60 mm sample:
 
 ```sh
 curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/ready
 curl -fsS -H 'Content-Type: application/json' \
   --data-binary @fixtures/rectangle.json \
   http://127.0.0.1:8000/api/geometry/inspect
 ```
 
 Expect 6,000 mm², bounds from (0, 0) to (100, 60) mm, and 4 vertices. The local API serves OpenAPI docs at `http://127.0.0.1:8000/docs`. Open `http://127.0.0.1:8000/` for the static frontend. The same local server serves the API. To run the API alone, use `offcut_api.main:app` in the Uvicorn command.
+
+Stop Uvicorn and the worker with Ctrl-C in their terminals. Run `docker compose stop` to stop the local containers while retaining database volumes. Use a UTF-8 PostgreSQL database.
+
+## Verify the local demo
+
+Run the [isolated two-job demo](docs/release-readiness.md#run-the-isolated-two-job-demo) to import, solve, inspect, simulate a retained-piece confirmation, reuse the remnant, and parse four planning exports. The [release-readiness report](docs/release-readiness.md) lists the verified capabilities, benchmark measurements, and limits.
 
 ## Import a DXF part
 
