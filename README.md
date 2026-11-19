@@ -73,10 +73,11 @@ See the [nesting algorithm, validator, limits and API contract](docs/nesting.md)
 
 The bounded contour search can stop early or miss placements. The recommendation ranks validated layouts by placed area, placed count, then occupied height. The shelf wins an exact tie. If both strategies place the same parts on the same sheet, their utilization is equal.
 
-With the API running, measure all checked-in comparisons as JSON:
+Run the synthetic fixture suite directly against the compiled Release engine. [Benchmark methodology and commands](benchmarks/README.md)
 
 ```sh
-python3 fixtures/run_nesting_comparison.py --base-url http://127.0.0.1:8000
+uv --directory apps/api sync --locked
+apps/api/.venv/bin/python fixtures/run_nesting_comparison.py --suite all --warmups 2 --repetitions 7 --output benchmarks/generated/local
 ```
 
 ## Save a planning job
@@ -113,6 +114,10 @@ uv --directory apps/api run --locked python -m offcut_api.worker --concurrency 1
 For the Compose worker, copy `OFFCUT_WORKER_DATABASE_URL` from the example environment and adjust it for your local database credentials. After migrating, run `docker compose up -d --build worker`.
 
 Save a job, then open **Solve in background** from the workspace or use **Solver settings**. Choose a saved job revision and submit. **Convergence & workers** shows actual operation state, elapsed time, available work counters, cancellation, and a read-only link to validated results. Navigating away leaves work running. An interrupted submission must be retried with its original key. [Operation states, deadlines and recovery](docs/background-solves.md)
+
+## Download a saved layout
+
+Open a saved run, select its recorded strategy if it contains a comparison, and choose **Layout exports**. Available formats are DXF geometry, SVG preview, JSON audit, and CSV placement manifest. Historical layouts retain their original stock and placement geometry. [Export contract, commands, and sample artifacts](docs/layout-exports.md)
 
 ## Build and test
 
@@ -157,6 +162,7 @@ In another terminal:
 
 ```sh
 OFFCUT_URL=http://127.0.0.1:8001 npm --prefix tests/web run test:persistence
+OFFCUT_URL=http://127.0.0.1:8001 npm --prefix tests/web run test:exports
 ```
 
 

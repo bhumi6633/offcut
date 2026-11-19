@@ -190,6 +190,7 @@ Layout try_order(const NestingRequest& request, const std::vector<Instance>& ins
 StrategyResult search(const NestingRequest& request, SearchBudget budget, SolveControl* control) {
     if (control) control->checkpoint();
     StrategyResult contour;
+    const auto solve_start = Clock::now();
     const auto boundary = stock_boundary(request);
     const auto parts = inspect_request(request);
     std::vector<Instance> instances;
@@ -237,7 +238,7 @@ StrategyResult search(const NestingRequest& request, SearchBudget budget, SolveC
         if (work.stop == "completed" && control) control->record_pass();
         if (work.stop != "completed" || (order < 2 && !work.available())) break;
     }
-    const auto solve_ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+    const auto solve_ms = std::chrono::duration<double, std::milli>(Clock::now() - solve_start).count();
     contour.stop_reason = work.stop;
     contour.candidate_evaluations = work.evaluated;
     contour.search_complete = work.stop == "completed";
@@ -246,6 +247,7 @@ StrategyResult search(const NestingRequest& request, SearchBudget budget, SolveC
     for (auto& attempt : attempts) {
         if (control) control->checkpoint();
         auto checked = validate_layout(request, attempt);
+        contour.internal_validation_duration_ms += checked.validation_duration_ms;
         if (!have_valid || (checked.violations.empty() && better(checked.metrics, contour.validation.metrics))) {
             contour.layout = std::move(attempt);
             contour.validation = std::move(checked);
@@ -257,6 +259,7 @@ StrategyResult search(const NestingRequest& request, SearchBudget budget, SolveC
         for (const auto& instance : instances) mark_unplaced(fallback, instance, shapes[instance.type], request);
         contour.layout = std::move(fallback);
         contour.validation = validate_layout(request, contour.layout);
+        contour.internal_validation_duration_ms += contour.validation.validation_duration_ms;
         contour.search_complete = false;
         contour.stop_reason = "invalid_candidate_layout";
     }
@@ -271,11 +274,16 @@ LayoutComparison compare_layouts(const NestingRequest& request, SearchBudget bud
     LayoutComparison result;
     result.shelf.layout = solve_shelves(request, control);
     result.shelf.validation = validate_layout(request, result.shelf.layout);
-    result.contour = search(request, budget, control);
+    result.contour = solve_contour(request, budget, control);
     result.recommended_algorithm = result.contour.validation.violations.empty() &&
         better(result.contour.validation.metrics, result.shelf.validation.metrics)
         ? "contour_candidate_v1" : "shelf_baseline_v1";
     return result;
+}
+
+StrategyResult solve_contour(const NestingRequest& request, SearchBudget budget, SolveControl* control) {
+    if (!request.stock_outline_mm.empty()) throw std::invalid_argument("Rectangle contour search requires a rectangular sheet.");
+    return search(request, budget, control);
 }
 
 StrategyResult solve_irregular(const NestingRequest& request, SearchBudget budget, SolveControl* control) {

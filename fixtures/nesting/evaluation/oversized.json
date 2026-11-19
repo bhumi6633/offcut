@@ -1,0 +1,1 @@
+{"sheet":{"width_mm":50,"height_mm":50},"edge_margin_mm":0,"part_spacing_mm":0,"parts":[{"part_id":"large","outline_mm":[[0,0],[100,0],[100,55],[0,55]],"quantity":1,"allowed_rotations":[0]},{"part_id":"small","outline_mm":[[0,0],[20,0],[20,20],[0,20]],"quantity":2,"allowed_rotations":[0]}]}

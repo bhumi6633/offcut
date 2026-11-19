@@ -19,6 +19,10 @@ if(OFFCUT_BUILD_PYTHON)
     find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
     find_package(pybind11 CONFIG REQUIRED)
     pybind11_add_module(offcut_engine src/bindings.cpp)
+    target_compile_definitions(offcut_engine PRIVATE
+        OFFCUT_COMPILER_ID="${CMAKE_CXX_COMPILER_ID}"
+        OFFCUT_COMPILER_VERSION="${CMAKE_CXX_COMPILER_VERSION}"
+        OFFCUT_BUILD_CONFIGURATION="$<CONFIG>")
     target_link_libraries(offcut_engine PRIVATE offcut_geometry)
     install(FILES vendor/clipper2/LICENSE DESTINATION . RENAME OFFCUT-CLIPPER2-LICENSE.txt)
     install(TARGETS offcut_engine LIBRARY DESTINATION . RUNTIME DESTINATION .)

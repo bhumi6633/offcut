@@ -14,6 +14,7 @@ struct StrategyResult {
     Layout layout;
     LayoutValidation validation;
     std::size_t candidate_evaluations = 0;
+    double internal_validation_duration_ms = 0;
     bool search_complete = true;
     std::string stop_reason = "completed";
 };
@@ -24,6 +25,7 @@ struct LayoutComparison {
     std::string recommended_algorithm;
 };
 
+StrategyResult solve_contour(const NestingRequest& request, SearchBudget budget = {}, SolveControl* control = nullptr);
 StrategyResult solve_irregular(const NestingRequest& request, SearchBudget budget = {}, SolveControl* control = nullptr);
 LayoutComparison compare_layouts(const NestingRequest& request, SearchBudget budget = {}, SolveControl* control = nullptr);
 

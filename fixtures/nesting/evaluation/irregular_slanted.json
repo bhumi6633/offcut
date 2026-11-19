@@ -1,0 +1,1 @@
+{"sheet":{"width_mm":100,"height_mm":100},"edge_margin_mm":3,"part_spacing_mm":2,"parts":[{"part_id":"plate","outline_mm":[[0,0],[10,0],[10,10],[0,10]],"quantity":8,"allowed_rotations":[0,90]},{"part_id":"wide","outline_mm":[[0,0],[40,0],[40,15],[0,15]],"quantity":2,"allowed_rotations":[0,90]}],"stock_outline_mm":[[0,70],[70,0],[100,100]]}

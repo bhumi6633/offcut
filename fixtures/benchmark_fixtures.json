@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "provenance": "Offcut repository-owned synthetic geometry. Dimensions and vertex counts are authored test inputs.",
+  "fixtures": [
+    {
+      "id": "exact_tie",
+      "family": "Rectangular exact fit",
+      "suite": "correctness",
+      "file": "nesting/exact_tie.json"
+    },
+    {
+      "id": "interlocking",
+      "family": "Concave interlock",
+      "suite": "correctness",
+      "file": "nesting/interlocking.json"
+    },
+    {
+      "id": "rotation_only",
+      "family": "Rotation-dependent fit",
+      "suite": "correctness",
+      "file": "nesting/rotation_only.json"
+    },
+    {
+      "id": "spacing_partial",
+      "family": "Positive spacing and partial fits",
+      "suite": "correctness",
+      "file": "nesting/spacing_partial.json"
+    },
+    {
+      "id": "geometry_limit",
+      "family": "Contour geometry limit fallback",
+      "suite": "correctness",
+      "file": "nesting/geometry_limit.json"
+    },
+    {
+      "id": "mixed_sizes",
+      "family": "Mixed-size parts",
+      "suite": "evaluation",
+      "file": "nesting/evaluation/mixed_sizes.json"
+    },
+    {
+      "id": "oversized",
+      "family": "Oversized and placeable parts",
+      "suite": "evaluation",
+      "file": "nesting/evaluation/oversized.json"
+    },
+    {
+      "id": "large_budget",
+      "family": "Larger bounded positive-spacing job",
+      "suite": "evaluation",
+      "file": "nesting/evaluation/large_budget.json"
+    },
+    {
+      "id": "irregular_l",
+      "family": "Irregular stock actual-area fit",
+      "suite": "correctness",
+      "file": "nesting/evaluation/irregular_l.json"
+    },
+    {
+      "id": "irregular_slanted",
+      "family": "Irregular stock with exterior origin",
+      "suite": "evaluation",
+      "file": "nesting/evaluation/irregular_slanted.json"
+    }
+  ]
+}

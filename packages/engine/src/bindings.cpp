@@ -27,6 +27,10 @@ std::vector<offcut::Point> to_points(const Coordinates& coordinates) {
 PYBIND11_MODULE(offcut_engine, module) {
     using namespace offcut;
 
+    module.attr("COMPILER_ID") = OFFCUT_COMPILER_ID;
+    module.attr("COMPILER_VERSION") = OFFCUT_COMPILER_VERSION;
+    module.attr("BUILD_CONFIGURATION") = OFFCUT_BUILD_CONFIGURATION;
+
     module.attr("MAX_VERTICES") = max_vertices;
     module.attr("MAX_COORDINATE_MM") = max_coordinate_mm;
     py::class_<Point>(module, "Point")
@@ -102,6 +106,7 @@ PYBIND11_MODULE(offcut_engine, module) {
         .def_readonly("layout", &StrategyResult::layout)
         .def_readonly("validation", &StrategyResult::validation)
         .def_readonly("candidate_evaluations", &StrategyResult::candidate_evaluations)
+        .def_readonly("internal_validation_duration_ms", &StrategyResult::internal_validation_duration_ms)
         .def_readonly("search_complete", &StrategyResult::search_complete)
         .def_readonly("stop_reason", &StrategyResult::stop_reason);
     py::class_<LayoutComparison>(module, "LayoutComparison")
@@ -120,6 +125,13 @@ PYBIND11_MODULE(offcut_engine, module) {
     module.def("solve_irregular", [](const NestingRequest& request, SolveControl* control) {
         return solve_irregular(request, {}, control);
     }, py::arg("request"), py::arg("control") = nullptr, py::call_guard<py::gil_scoped_release>());
+
+    module.def("benchmark_contour", [](const NestingRequest& request, std::size_t evaluations,
+                                       std::size_t constructions, double deadline_ms) {
+        const SearchBudget budget{evaluations, constructions, deadline_ms};
+        return request.stock_outline_mm.empty() ? solve_contour(request, budget) : solve_irregular(request, budget);
+    }, py::arg("request"), py::arg("evaluations"), py::arg("constructions"), py::arg("deadline_ms"),
+       py::call_guard<py::gil_scoped_release>());
 
     module.def("solve_shelves", &solve_shelves, py::arg("request"), py::arg("control") = nullptr,
                py::call_guard<py::gil_scoped_release>());

@@ -1,0 +1,1 @@
+{"sheet":{"width_mm":160,"height_mm":160},"edge_margin_mm":1,"part_spacing_mm":2,"parts":[{"part_id":"octagon","outline_mm":[[1,0],[4,0],[5,1],[5,4],[4,5],[1,5],[0,4],[0,1]],"quantity":24,"allowed_rotations":[0]}]}
