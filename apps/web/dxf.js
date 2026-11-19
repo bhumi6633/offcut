@@ -1,3 +1,4 @@
+import { setupLayoutExport } from "./layout-export.js";
 import { setUpRemnantInspector } from "./remnant-inspector.js";
 import { createJobs } from "./jobs.js";
 import { createNesting } from "./nesting.js";
@@ -20,6 +21,7 @@ let state = readImportedState();
 let pendingFile = null;
 let activeRequest = null;
 const nesting = createNesting(() => state.parts, render);
+setupLayoutExport(nesting.getState);
 
 function saveParts() {
   try {
