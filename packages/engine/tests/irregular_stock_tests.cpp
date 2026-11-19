@@ -117,3 +117,30 @@ TEST_CASE("Irregular remainder subtracts parts from actual stock and preserves l
     CHECK(child[0].outline == rect(40,60));
     CHECK(child[0].placed == rect(40,60,0,40));
 }
+
+TEST_CASE("Fixed placements preserve validity under winding and source translation") {
+    for (const auto shift : {Point{0, 0}, Point{100000, -200000}, Point{-1000000, 500000}}) {
+        CAPTURE(shift.x, shift.y);
+        auto request = l_stock(10, 10, 1);
+        request.parts[0].quantity = 2;
+        std::ranges::reverse(request.stock_outline_mm);
+        std::ranges::reverse(request.parts[0].outline_mm);
+        for (auto& point : request.parts[0].outline_mm) {
+            point.x += shift.x;
+            point.y += shift.y;
+        }
+        Layout fixed{{{"part", "part:1", 0, 1, 1, rect(10, 10, 1, 1)},
+                      {"part", "part:2", 0, 13, 1, rect(10, 10, 13, 1)}}, {}};
+        for (auto& placement : fixed.placements) std::ranges::reverse(placement.outline_mm);
+        request.part_spacing_mm = 2;
+        const auto contact = validate_layout(request, fixed);
+        CHECK(contact.violations.empty());
+        CHECK(contact.metrics.placed_area_mm2 == 200);
+        CHECK(contact.metrics.sheet_area_mm2 == 6400);
+        for (const auto spacing : {2.0001, 3.0, 20.0}) {
+            CAPTURE(spacing);
+            request.part_spacing_mm = spacing;
+            CHECK(has(validate_layout(request, fixed), "part_spacing_violation"));
+        }
+    }
+}

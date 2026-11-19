@@ -235,16 +235,33 @@ def test_real_subprocess_runs_on_remnant_and_leaves_inventory_available(migrated
     assert client.get(f"/api/stock/{stock['id']}").json()["status"] == "available"
 
 
-def test_real_subprocess_keeps_run_historical_when_stock_is_consumed(migrated_database):
-    stock, job, _, proposal = proposal_for_layout()
+@pytest.mark.parametrize("changed", ["consumed_stock", "edited_job"])
+def test_real_subprocess_keeps_running_operation_historical(migrated_database, changed):
+    if changed == "consumed_stock":
+        stock, job, _, proposal = proposal_for_layout()
+    else:
+        draft = job_data()
+        job = saved_job(**draft)
     _, _, operation = submit_job(job)
-    assert client.post(confirmation_url(proposal), json=confirm_payload()).status_code == 200
-    run_attempt(owned(operation), Event())
+    lease = owned(operation)
+    assert read(operation)["status"] == "running"
+    if changed == "consumed_stock":
+        assert client.post(confirmation_url(proposal), json=confirm_payload()).status_code == 200
+        assert client.get(f"/api/stock/{stock['id']}").json()["status"] == "consumed"
+    else:
+        edited = client.put(f"/api/jobs/{job['id']}", json={**draft, "revision": 1, "part_spacing_mm": 1})
+        assert edited.status_code == 200, edited.text
+
+    run_attempt(lease, Event())
     final = read(operation)
     assert final["status"] == "succeeded", final
     assert final["result_stale"]
-    assert client.get(f"/api/jobs/{job['id']}").json()["current_run_id"] is None
-    assert client.get(f"/api/stock/{stock['id']}").json()["status"] == "consumed"
+    endpoint = f"/api/jobs/{job['id']}"
+    assert client.get(endpoint).json()["current_run_id"] is None
+    saved = client.get(f"{endpoint}/runs/{final['result_run_id']}").json()
+    assert saved["stale_at_creation"]
+    assert saved["snapshot"]["inputs"]["part_spacing_mm"] == 0
+    assert result_count(operation) == 1
 
 
 def test_supervisor_reaps_child_after_lease_loss(migrated_database):
