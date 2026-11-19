@@ -271,7 +271,9 @@ def checked_export(run, current_stock, algorithm, snapshot, version):
         stop_reason=selected.get("stop_reason", "completed"), search_complete=selected.get("search_complete", True),
         candidate_evaluations=selected.get("candidate_evaluations", 0),
         context=ExportContext(
-            historical=bool(run["stale"]),
+            historical=bool(run["stale"]) or (current_stock is not None and (
+                current_stock["status"] != "available" or current_stock["revision"] != run["stock_revision"]
+            )),
             current_stock=StockAvailability(status=current_stock["status"], revision=current_stock["revision"])
             if current_stock else None,
         ),

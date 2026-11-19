@@ -13,6 +13,7 @@ from . import completions
 from .remnants import router as remnants_router
 from .runs import router as runs_router
 from .stock import router as stock_router
+from .exports import router as exports_router
 from .errors import ValidationError, ValidationIssue
 from .inspection import Inspection, PolygonVertices
 from .nesting import router as nesting_router
@@ -37,6 +38,7 @@ app.include_router(jobs_router)
 app.include_router(runs_router)
 app.include_router(remnants_router)
 app.include_router(operations_router)
+app.include_router(exports_router)
 app.add_exception_handler(PersistenceError, persistence_error)
 
 

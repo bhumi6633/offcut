@@ -142,3 +142,101 @@ def test_empty_valid_export_keeps_stock_and_has_no_fake_placement_rows(migrated_
     assert model.unplaced_quantities[0].quantity == 2
     assert model.stock.area_mm2 == 6000
     assert list(csv.DictReader(StringIO(csv_bytes(model).decode()))) == []
+
+
+def url(job, run, format_name):
+    return f"/api/jobs/{job['id']}/runs/{run['id']}/export/{format_name}"
+
+
+def test_historical_download_geometry_and_http_contract(migrated_database):
+    import re
+    from uuid import uuid4
+    from test_jobs import job_data
+    from test_operations import client
+    from test_stock import stock_data
+
+    job, run, stock = export_fixture()
+    original = client.get(url(job, run, "json")).json()
+    stock_endpoint = f"/api/stock/{stock['id']}"
+    assert client.put(stock_endpoint, json=stock_data(
+        code=stock["code"], revision=1, width_mm=220, height_mm=180,
+    )).status_code == 200
+    assert client.post(stock_endpoint + "/archive", json={"revision": 2}).status_code == 200
+    assert client.put(f"/api/jobs/{job['id']}", json=job_data(revision=1, stock_id=None)).status_code == 200
+    archived = client.get(stock_endpoint).json()
+    for extension, media in (("json", "application/json"), ("dxf", "application/dxf"),
+                             ("svg", "image/svg+xml"), ("csv", "text/csv")):
+        result = client.get(url(job, run, extension))
+        assert result.status_code == 200, result.text
+        assert result.headers["content-type"].startswith(media)
+        assert re.fullmatch(r'attachment; filename="offcut-[a-f0-9-]+-shelf_baseline_v1-historical\.' + extension + '"',
+                            result.headers["content-disposition"])
+        assert result.headers["x-offcut-historical"] == "true"
+        assert result.headers["x-offcut-current-stock"] == "archived"
+        assert result.headers["x-content-type-options"] == "nosniff"
+    current = client.get(url(job, run, "json")).json()
+    assert current["context"] == {"historical": True, "current_stock": {"status": "archived", "revision": 3}}
+    assert original["stock"] == current["stock"]
+    assert original["placements"] == current["placements"]
+    assert original["input_fingerprint"] == current["input_fingerprint"]
+    assert client.get(stock_endpoint).json() == archived
+    assert client.get(f"/api/jobs/{job['id']}/runs/{run['id']}").json()["snapshot"] == run["snapshot"]
+    invalid = client.get(url(job, run, "gcode"))
+    assert invalid.status_code == 422 and invalid.json()["code"] == "unsupported_export_format"
+    absent = client.get(url(job, {"id": str(uuid4())}, "json"))
+    assert absent.status_code == 404 and absent.json()["code"] == "not_found"
+
+
+def test_comparison_export_uses_explicit_strategy_and_concave_layout(migrated_database):
+    import json
+    from io import StringIO
+    from pathlib import Path
+    import ezdxf
+    from test_operations import client
+
+    fixture = Path(__file__).resolve().parents[3] / "fixtures" / "nesting" / "interlocking.json"
+    data = json.loads(fixture.read_text())
+    data["parts"] = [{**part, "filename": part["part_id"] + ".dxf"} for part in data["parts"]]
+    job = saved_job(**data)
+    run = create_run(job)
+    shelf = client.get(url(job, run, "json"), params={"algorithm": "shelf_baseline_v1"}).json()
+    contour = client.get(url(job, run, "dxf"))
+    assert shelf["metrics"]["placed_count"] == 1
+    assert contour.status_code == 200
+    shapes = list(ezdxf.read(StringIO(contour.text)).modelspace().query('LWPOLYLINE[layer=="OFFCUT_PARTS"]'))
+    assert len(shapes) == 2
+    assert len(shapes[0]) == 6
+    assert set(shapes[1].get_points("xy")) == {(40, 40), (100, 40), (100, 100), (40, 100)}
+
+
+def test_export_refuses_corrupt_data_as_structured_json(migrated_database, monkeypatch):
+    from offcut_api import exports
+    from test_operations import client
+
+    job, run, _ = export_fixture()
+    read = exports.read_run
+
+    def corrupt(*args):
+        saved = dict(read(*args))
+        saved["result"]["placements"][0]["x_mm"] = 42
+        return saved
+
+    monkeypatch.setattr(exports, "read_run", corrupt)
+    response = client.get(url(job, run, "dxf"))
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_saved_layout"
+    assert "content-disposition" not in response.headers
+
+
+def test_background_result_can_be_exported(migrated_database):
+    from threading import Event
+    from test_operations import client, submit_job
+    from test_worker import owned, read
+    from offcut_api.worker import run_attempt
+
+    job, _, queued = submit_job()
+    run_attempt(owned(queued), Event())
+    operation = read(queued)
+    response = client.get(url(job, {"id": operation["result_run_id"]}, "json"))
+    assert response.status_code == 200
+    assert response.json()["validation"]["status"] == "validated"
