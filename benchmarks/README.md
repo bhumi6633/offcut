@@ -19,3 +19,14 @@ The standard Python test suite runs a small deterministic smoke test with a fixe
 ```sh
 uv --directory apps/api run --locked python -m pytest tests/test_benchmarks.py
 ```
+
+## Measured reference run
+
+The [generated summary](representative/summary.md), [raw JSON](representative/results.json), and [trial CSV](representative/trials.csv) were captured together on one arm64 macOS host using the Clang 18.1.8 Release build. The source commit is recorded in the report. The dirty-tree flag reflects the pre-existing staged frontend archive.
+
+```sh
+apps/api/.venv/bin/python fixtures/run_nesting_comparison.py --suite all \
+  --warmups 2 --repetitions 5 --deadline-ms 300 --output benchmarks/generated/representative
+```
+
+All 90 applicable measured layouts validated. Shelf was inapplicable for 10 polygon-stock entries. There were no deadline stops. Contour improved interlocking utilization by 36 percentage points, trailed shelf by 1.34 points on mixed sizes and 1.17 points on the larger bounded job, and hit its geometry limit on the 25-instance fixture. Four rectangular fixtures tied on utilization. The result is specific to this synthetic fixture suite, work budget, machine, and build. Five repetitions support a median and observed range.
