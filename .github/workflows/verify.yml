@@ -8,13 +8,13 @@ permissions:
 jobs:
   integration:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16.9
         env:
           POSTGRES_USER: offcut
-          POSTGRES_PASSWORD: offcut-ci
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: offcut_test_ci
         ports:
           - 127.0.0.1:55439:5432
@@ -24,7 +24,7 @@ jobs:
           --health-timeout 3s
           --health-retries 15
     env:
-      OFFCUT_TEST_DATABASE_URL: postgresql+psycopg://offcut:offcut-ci@127.0.0.1:55439/offcut_test_ci
+      OFFCUT_TEST_DATABASE_URL: postgresql+psycopg://offcut@127.0.0.1:55439/offcut_test_ci
       OFFCUT_URL: http://127.0.0.1:8011
     steps:
       - uses: actions/checkout@v4
@@ -47,13 +47,41 @@ jobs:
           ctest --test-dir build/engine --output-on-failure
       - name: Test installed extension, migrations, and API
         run: uv --directory apps/api run --locked python -m pytest
-      - name: Verify two background jobs, remnant reuse, and parsed exports
-        env:
-          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
-          OFFCUT_DATABASE_URL: postgresql+psycopg://offcut:offcut-ci@127.0.0.1:55439/offcut_demo_ci
+      - name: Test native engine with address and undefined behavior sanitizers
         run: |
-          docker exec "$POSTGRES_CONTAINER" createdb -U offcut offcut_demo_ci
-          apps/api/.venv/bin/python tests/e2e/two_job_demo.py --port 8010
+          cmake -S packages/engine -B build/sanitized -DCMAKE_BUILD_TYPE=Debug -DOFFCUT_BUILD_PYTHON=OFF -DOFFCUT_BUILD_TESTS=ON \
+            -DFETCHCONTENT_SOURCE_DIR_CATCH2="$PWD/build/engine/_deps/catch2-src" \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+          cmake --build build/sanitized --parallel 2
+          UBSAN_OPTIONS=halt_on_error=1 ctest --test-dir build/sanitized --output-on-failure
+      - name: Verify the shared application image and persistent two-job demo
+        timeout-minutes: 8
+        env:
+          COMPOSE_PROJECT_NAME: offcut-demo-ci
+          POSTGRES_USER: offcut
+          POSTGRES_DB: offcut_demo_ci
+          OFFCUT_POSTGRES_PORT: "55440"
+          OFFCUT_API_PORT: "8010"
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 18)"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          export OFFCUT_CONTAINER_DATABASE_URL="postgresql+psycopg://offcut:$POSTGRES_PASSWORD@postgres:5432/offcut_demo_ci"
+          export OFFCUT_DATABASE_URL="postgresql+psycopg://offcut:$POSTGRES_PASSWORD@127.0.0.1:55440/offcut_demo_ci"
+          trap 'docker compose ps -a > "$RUNNER_TEMP/offcut-compose-status.txt" 2>&1; docker compose stop' EXIT
+          docker compose build --no-cache api
+          docker compose up -d --wait --wait-timeout 60 postgres
+          docker compose run --rm migrate
+          docker compose up -d --no-build --wait --wait-timeout 60 api worker
+          docker compose stop worker
+          docker compose up -d --no-build --wait --wait-timeout 60 worker
+          apps/api/.venv/bin/python tests/e2e/two_job_demo.py --port 8010 --record "$RUNNER_TEMP/offcut-demo.json"
+          docker compose stop api
+          docker compose up -d --no-build --wait --wait-timeout 60 api
+          apps/api/.venv/bin/python tests/e2e/two_job_demo.py --port 8010 --verify "$RUNNER_TEMP/offcut-demo.json"
+          docker compose stop
+          docker compose up -d --no-build --wait --wait-timeout 60 api worker
+          apps/api/.venv/bin/python tests/e2e/two_job_demo.py --port 8010 --verify "$RUNNER_TEMP/offcut-demo.json"
       - name: Verify the static frontend in Chrome
         run: |
           export OFFCUT_DATABASE_URL="$OFFCUT_TEST_DATABASE_URL"
@@ -70,3 +98,13 @@ jobs:
           npm --prefix tests/web run test:persistence
           npm --prefix tests/web run test:background
           npm --prefix tests/web run test:exports
+      - name: Retain failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offcut-verification-failure
+          if-no-files-found: ignore
+          path: |
+            build/engine/Testing/Temporary/LastTest.log
+            build/sanitized/Testing/Temporary/LastTest.log
+            ${{ runner.temp }}/offcut-compose-status.txt
