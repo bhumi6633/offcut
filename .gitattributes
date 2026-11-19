@@ -1,0 +1,2 @@
+/fixtures/exports/interlocking.csv -text whitespace=cr-at-eol
+/benchmarks/representative/trials.csv -text whitespace=cr-at-eol
