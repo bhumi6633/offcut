@@ -84,3 +84,61 @@ def test_corrupt_saved_export_is_rejected(migrated_database, field, code):
     with pytest.raises(PersistenceError) as error:
         build_export(run, stock)
     assert error.value.code == code
+
+
+def test_dxf_round_trip_preserves_units_layers_and_geometry(migrated_database):
+    from io import StringIO
+    import ezdxf
+    from offcut_api.export_formats import ANNOTATION_LAYER, PART_LAYER, STOCK_LAYER, dxf_bytes
+
+    model = build_export(*read_export_data(*export_fixture()))
+    doc = ezdxf.read(StringIO(dxf_bytes(model).decode("utf-8")))
+    assert doc.header["$INSUNITS"] == ezdxf.units.MM
+    solids = list(doc.modelspace().query("LWPOLYLINE"))
+    assert len(solids) == 2 and all(item.closed for item in solids)
+    assert [item.dxf.layer for item in solids] == [STOCK_LAYER, PART_LAYER]
+    assert list(solids[0].get_points("xy")) == model.stock.outline_mm
+    assert list(solids[1].get_points("xy")) == model.placements[0].outline_mm
+    assert doc.modelspace().query("TEXT").first.dxf.layer == ANNOTATION_LAYER
+    assert len(doc.modelspace()) == 3
+
+
+def test_svg_and_audit_formats_escape_labels_and_preserve_numbers(migrated_database):
+    import csv
+    import json
+    from io import StringIO
+    from xml.etree import ElementTree as ET
+    from offcut_api.export_formats import SVG_NS, csv_bytes, json_bytes, svg_bytes
+
+    model = build_export(*read_export_data(*export_fixture()))
+    svg = svg_bytes(model)
+    root = ET.fromstring(svg)
+    tags = {"svg": SVG_NS}
+    assert root.find("svg:title", tags).text == model.job_name
+    assert b"<script>" not in svg
+    assert root.find(".//svg:g", tags).attrib["transform"] == "translate(0 100.0) scale(1 -1)"
+    item = root.findall(".//svg:polygon", tags)[1]
+    assert item.attrib["data-instance-id"] == model.placements[0].instance_id
+    assert item.attrib["points"] == " ".join(f"{x!r},{y!r}" for x, y in model.placements[0].outline_mm)
+    rows = list(csv.DictReader(StringIO(csv_bytes(model).decode())))
+    assert len(rows) == 1
+    assert rows[0]["part_id"] == "'=cut,<panel>"
+    assert rows[0]["instance_id"] == "'=cut,<panel>:1"
+    assert rows[0]["rotation_deg"] == "90"
+    assert float(rows[0]["area_mm2"]) == 6000
+    audit = json.loads(json_bytes(model))
+    assert audit["placements"][0]["part_id"] == "=cut,<panel>"
+    assert audit["unplaced_quantities"] == [{"part_id": "=cut,<panel>", "reason": "not_placed_by_baseline", "quantity": 1}]
+    assert "lease" not in audit
+
+
+def test_empty_valid_export_keeps_stock_and_has_no_fake_placement_rows(migrated_database):
+    import csv
+    from io import StringIO
+    from offcut_api.export_formats import csv_bytes
+
+    model = build_export(*read_export_data(*export_fixture(empty=True)))
+    assert model.layout_status == "empty"
+    assert model.unplaced_quantities[0].quantity == 2
+    assert model.stock.area_mm2 == 6000
+    assert list(csv.DictReader(StringIO(csv_bytes(model).decode()))) == []
