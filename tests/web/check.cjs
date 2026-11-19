@@ -70,6 +70,7 @@ const upload = (name) => path.join(root, 'fixtures/dxf', name + '.dxf');
     await page.locator('#dxf-width').getByText('2,540 mm').waitFor();
     await page.locator('#dxf-inspector').getByRole('link', { name: 'Back to workspace' }).click();
 
+    await page.locator('#dxf-preview-filename').getByText('unitless.dxf').waitFor();
     await page.route(endpoint, route => route.abort());
     await page.locator('#dxf-file').setInputFiles(upload('rectangle'));
     await status.getByText(/import API is unavailable/).waitFor();
@@ -114,6 +115,21 @@ const upload = (name) => path.join(root, 'fixtures/dxf', name + '.dxf');
       assert.equal(response.status(), 200, name);
       assert.ok(await page.locator('main').count(), name);
     }
+    await page.getByText('Illustrative savings and reports · sample figures only').waitFor();
+    await page.setViewportSize({ width: 390, height: 850 });
+    await page.goto(origin + '/workspace.html');
+    const uploadButton = page.getByRole('button', { name: /Import Profile/ });
+    await page.locator('#dxf-upload:enabled').waitFor();
+    await uploadButton.focus();
+    const keyboardPicker = page.waitForEvent('filechooser');
+    await uploadButton.press('Enter');
+    await (await keyboardPicker).setFiles(upload('rectangle'));
+    await status.getByText('Imported rectangle.dxf.').waitFor();
+    for (const name of ['workspace', 'part-details', 'solver', 'solver-settings', 'stock-register', 'gcode']) {
+      await page.goto(origin + '/' + name + '.html');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);
+    }
+
     const unexpected = consoleErrors.filter(text => !/ERR_FAILED|status of (404|422)|ERR_CERT_AUTHORITY_INVALID/.test(text));
     assert.deepEqual(unexpected, []);
     assert.deepEqual(pageErrors, []);

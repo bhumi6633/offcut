@@ -54,6 +54,7 @@ const origin = process.env.OFFCUT_URL || 'http://127.0.0.1:8000';
       await page.goto(`${origin}/${name}.html`);
       assert.equal(await page.locator('#btn-export-nc').isDisabled(), true);
       assert.equal(await page.locator('#btn-send-dnc').isDisabled(), true);
+      assert.equal(await page.locator('#btn-setup-sheet').isDisabled(), true);
     }
     console.log('Saved layout downloads and machine preview controls passed.');
   } finally {

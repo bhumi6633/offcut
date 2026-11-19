@@ -212,6 +212,7 @@ function clearPendingImport() {
 
 render();
 setUpRemnantInspector(nesting);
+uploadButton.disabled = false;
 
 if (byId("jobs-panel")) {
   createJobs({

@@ -283,7 +283,7 @@
 <!-- Cut Parameters Specifications Table -->
 <div class="bg-surface-container rounded-lg p-space-md shadow-md flex flex-col gap-space-sm">
 <div class="flex items-center justify-between pb-1">
-<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">ACTIVE CUT TELEMETRY</span>
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">ILLUSTRATIVE MACHINE TELEMETRY</span>
 <span class="font-mono-coordinate text-mono-coordinate text-secondary">1.4301 / 304-SS 3.0mm</span>
 </div>
 <div class="grid grid-cols-2 gap-space-xs text-mono-coordinate font-mono-coordinate">
@@ -449,9 +449,9 @@
 <span>DNC SEND UNAVAILABLE</span>
 </button>
 <!-- Generate Setup Sheet -->
-<button class="py-2.5 px-space-sm bg-surface-container text-on-surface font-body-bold text-body-bold rounded flex items-center justify-center gap-space-xs hover:bg-surface-container-high transition-colors shadow" id="btn-setup-sheet">
+<button class="py-2.5 px-space-sm bg-surface-container text-on-surface font-body-bold text-body-bold rounded flex items-center justify-center gap-space-xs hover:bg-surface-container-high transition-colors shadow" id="btn-setup-sheet" disabled>
 <span class="material-symbols-outlined text-[18px]">description</span>
-<span>SETUP SHEET (PDF)</span>
+<span>SETUP SHEET (PDF) UNAVAILABLE</span>
 </button>
 </div>
 </div>
@@ -468,7 +468,7 @@ M102 P8500 G14 S1 (NITROGEN ENABLE)</textarea></div><div class="flex flex-col ga
 M103 (BEAM / GAS OFF)
 G00 Z50.0
 G00 X0 Y0
-M30 (PROGRAM END)</textarea></div></div><div class="flex items-center justify-between p-2 rounded bg-surface-container border border-surface-container-highest mt-1"><div><div class="text-on-surface font-bold">Kerf Compensation Post-Syntax</div><div class="text-outline text-[10px]">Determine cutter radius offset compensation location</div></div><div class="flex items-center gap-1"><button class="px-2 py-1 rounded bg-surface-container-highest text-secondary font-bold text-mono-coordinate">Kernel-Resolved (Pre-offset)</button><button class="px-2 py-1 rounded bg-surface-container text-on-surface-variant hover:text-on-surface text-mono-coordinate">Left (G41)</button><button class="px-2 py-1 rounded bg-surface-container text-on-surface-variant hover:text-on-surface text-mono-coordinate">Right (G42)</button></div></div></div></div><div class="px-space-md py-3 bg-surface-container-high border-t border-surface-container-highest flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-xs"><button class="px-space-md py-2 rounded bg-surface-container text-outline hover:text-on-surface hover:bg-surface-container-highest text-mono-coordinate font-mono-coordinate transition-colors border border-surface-container-highest cursor-pointer">RESET DEFAULTS</button><button class="px-space-md py-2 rounded bg-surface-container text-secondary hover:text-on-surface hover:bg-surface-container-highest text-mono-coordinate font-mono-coordinate transition-colors border border-surface-container-highest flex items-center gap-1 cursor-pointer"><span class="material-symbols-outlined text-[16px]">file_download</span><span>EXPORT POST (.CFG)</span></button></div><div class="flex items-center gap-space-xs"><button class="px-space-md py-2 rounded text-on-surface-variant hover:text-on-surface font-body-bold text-body-bold transition-colors cursor-pointer" onclick="document.getElementById('post-processor-modal').classList.add('hidden')">CLOSE INSPECTOR</button><button class="px-space-md py-2 rounded bg-primary-container text-on-primary font-headline-md text-body-bold flex items-center gap-1 hover:opacity-90 active:scale-[0.99] transition-all cursor-pointer shadow-md" onclick="document.getElementById('post-processor-modal').classList.add('hidden'); if(typeof triggerToast==='function') triggerToast('Re-compiled toolpath G-Code with Trumpf TruTops post-processor settings.');"><span class="material-symbols-outlined text-[18px]">refresh</span><span>APPLY &amp; RE-GENERATE G-CODE</span></button></div></div></div></div></div>
+M30 (PROGRAM END)</textarea></div></div><div class="flex items-center justify-between p-2 rounded bg-surface-container border border-surface-container-highest mt-1"><div><div class="text-on-surface font-bold">Kerf Compensation Post-Syntax</div><div class="text-outline text-[10px]">Determine cutter radius offset compensation location</div></div><div class="flex items-center gap-1"><button class="px-2 py-1 rounded bg-surface-container-highest text-secondary font-bold text-mono-coordinate">Kernel-Resolved (Pre-offset)</button><button class="px-2 py-1 rounded bg-surface-container text-on-surface-variant hover:text-on-surface text-mono-coordinate">Left (G41)</button><button class="px-2 py-1 rounded bg-surface-container text-on-surface-variant hover:text-on-surface text-mono-coordinate">Right (G42)</button></div></div></div></div><div class="px-space-md py-3 bg-surface-container-high border-t border-surface-container-highest flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-xs"><button class="px-space-md py-2 rounded bg-surface-container text-outline hover:text-on-surface hover:bg-surface-container-highest text-mono-coordinate font-mono-coordinate transition-colors border border-surface-container-highest cursor-pointer">RESET DEFAULTS</button><button class="px-space-md py-2 rounded bg-surface-container text-secondary hover:text-on-surface hover:bg-surface-container-highest text-mono-coordinate font-mono-coordinate transition-colors border border-surface-container-highest flex items-center gap-1 cursor-pointer"><span class="material-symbols-outlined text-[16px]">file_download</span><span>EXPORT POST (.CFG)</span></button></div><div class="flex items-center gap-space-xs"><button class="px-space-md py-2 rounded text-on-surface-variant hover:text-on-surface font-body-bold text-body-bold transition-colors cursor-pointer" onclick="document.getElementById('post-processor-modal').classList.add('hidden')">CLOSE INSPECTOR</button><button class="px-space-md py-2 rounded bg-primary-container text-on-primary font-headline-md text-body-bold flex items-center gap-1 hover:opacity-90 active:scale-[0.99] transition-all cursor-pointer shadow-md" onclick="document.getElementById('post-processor-modal').classList.add('hidden'); if(typeof triggerToast==='function') triggerToast('Preview configuration selected.');"><span class="material-symbols-outlined text-[18px]">refresh</span><span>APPLY &amp; RE-GENERATE G-CODE</span></button></div></div></div></div></div>
 <script>
   (function initCncToolpathWorkbench() {
     const playBtn = document.getElementById('btn-play-pause');
@@ -546,12 +546,6 @@ M30 (PROGRAM END)</textarea></div></div><div class="flex items-center justify-be
       });
     }
 
-    const setupBtn = document.getElementById('btn-setup-sheet');
-    if (setupBtn) {
-      setupBtn.addEventListener('click', () => {
-        triggerToast("Operator Setup Sheet & Tooling PDF Compiled.");
-      });
-    }
 
     // Interactive Kinematic Simulation Loop
     setInterval(() => {
