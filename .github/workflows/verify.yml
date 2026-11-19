@@ -1,0 +1,72 @@
+name: Verify Offcut
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16.9
+        env:
+          POSTGRES_USER: offcut
+          POSTGRES_PASSWORD: offcut-ci
+          POSTGRES_DB: offcut_test_ci
+        ports:
+          - 127.0.0.1:55439:5432
+        options: >-
+          --health-cmd "pg_isready -U offcut -d offcut_test_ci"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      OFFCUT_TEST_DATABASE_URL: postgresql+psycopg://offcut:offcut-ci@127.0.0.1:55439/offcut_test_ci
+      OFFCUT_URL: http://127.0.0.1:8011
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install locked backend and browser dependencies
+        run: |
+          python -m pip install uv==0.9.26
+          uv --directory apps/api sync --locked
+          npm ci --prefix tests/web
+          google-chrome --version
+      - name: Build and test native engine
+        run: |
+          cmake -S packages/engine -B build/engine -DCMAKE_BUILD_TYPE=Release -DOFFCUT_BUILD_PYTHON=OFF -DOFFCUT_BUILD_TESTS=ON
+          cmake --build build/engine --parallel 2
+          ctest --test-dir build/engine --output-on-failure
+      - name: Test installed extension, migrations, and API
+        run: uv --directory apps/api run --locked python -m pytest
+      - name: Verify two background jobs, remnant reuse, and parsed exports
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          OFFCUT_DATABASE_URL: postgresql+psycopg://offcut:offcut-ci@127.0.0.1:55439/offcut_demo_ci
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U offcut offcut_demo_ci
+          apps/api/.venv/bin/python tests/e2e/two_job_demo.py --port 8010
+      - name: Verify the static frontend in Chrome
+        run: |
+          export OFFCUT_DATABASE_URL="$OFFCUT_TEST_DATABASE_URL"
+          (cd apps/api && exec .venv/bin/python -m uvicorn offcut_api.web:app --host 127.0.0.1 --port 8011) > "$RUNNER_TEMP/offcut-api.log" 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true; cat "$RUNNER_TEMP/offcut-api.log"' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent "$OFFCUT_URL/ready"; then break; fi
+            kill -0 "$api_pid"
+            sleep 1
+          done
+          curl --fail --silent --show-error "$OFFCUT_URL/ready"
+          npm --prefix tests/web test
+          npm --prefix tests/web run test:persistence
+          npm --prefix tests/web run test:background
+          npm --prefix tests/web run test:exports
