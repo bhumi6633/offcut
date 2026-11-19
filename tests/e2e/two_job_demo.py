@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import json
 import os
 import socket
 import subprocess
@@ -175,9 +176,29 @@ def stop(process):
             process.wait()
 
 
+def verify_reopened(fresh, job, run, child, parent):
+    reopened = api(fresh, "GET", f"/api/jobs/{job['id']}/runs/{run['id']}")
+    assert reopened == run
+    audit = inspect_artifacts(fresh, job, reopened)
+    assert audit["algorithm"] == "contour_stock_v2"
+    assert audit["stock"]["outline_mm"] == child["geometry"]["outer"]
+    assert audit["metrics"]["sheet_area_mm2"] == 9400
+    assert audit["metrics"]["placed_area_mm2"] == 4000
+    assert audit["metrics"]["utilization_percent"] == 100 * 4000 / 9400
+    assert api(fresh, "GET", f"/api/jobs/{job['id']}")["current_run_id"] == run["id"]
+    assert api(fresh, "GET", f"/api/stock/{parent['id']}")["status"] == "consumed"
+    assert api(fresh, "GET", f"/api/stock/{child['id']}")["status"] == "available"
+    lineage = api(fresh, "GET", f"/api/stock/{child['id']}/lineage")
+    assert [entry["id"] for entry in lineage["stocks"]] == [parent["id"], child["id"]]
+    print(f"PASS reloaded second run {UUID(run['id'])}; 4000/9400 mm², two-generation lineage, four parsed exports")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8010)
+    external = parser.add_mutually_exclusive_group()
+    external.add_argument("--record", type=Path, help="Run against an isolated API already listening on --port.")
+    external.add_argument("--verify", type=Path, help="Recheck a previously recorded demo after restarting services.")
     args = parser.parse_args()
     try:
         url = make_url(os.environ.get("OFFCUT_DATABASE_URL", ""))
@@ -187,6 +208,20 @@ def main():
         parser.error("Set OFFCUT_DATABASE_URL to a dedicated PostgreSQL database named offcut_demo_*.")
     if not 1 <= args.port <= 65535:
         parser.error("Use an available loopback port between 1 and 65535.")
+    origin = f"http://127.0.0.1:{args.port}"
+    if args.record or args.verify:
+        with httpx.Client(base_url=origin, timeout=5, trust_env=False) as client:
+            request(client, "GET", "/ready")
+            assert request(client, "GET", "/").headers["content-type"].startswith("text/html")
+            if args.record:
+                with args.record.open("x", encoding="utf-8") as record:
+                    outcome = demo(client, uuid4())
+                    verify_reopened(client, *outcome)
+                    json.dump(outcome, record)
+            else:
+                verify_reopened(client, *json.loads(args.verify.read_text(encoding="utf-8")))
+        return
+
     with socket.socket() as probe:
         try:
             probe.bind(("127.0.0.1", args.port))
@@ -194,7 +229,6 @@ def main():
             parser.error(f"Loopback port {args.port} is unavailable. Choose another port.")
     env = os.environ.copy()
     subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=API, env=env, check=True)
-    origin = f"http://127.0.0.1:{args.port}"
     services = []
     try:
         services.append(run_server(args.port, env))
@@ -219,17 +253,7 @@ def main():
         services[0] = run_server(args.port, env)
         with httpx.Client(base_url=origin, timeout=5, trust_env=False) as fresh:
             ready(fresh, services[0])
-            reopened = api(fresh, "GET", f"/api/jobs/{job['id']}/runs/{run['id']}")
-            assert reopened == run
-            audit = inspect_artifacts(fresh, job, reopened)
-            assert audit["algorithm"] == "contour_stock_v2"
-            assert audit["stock"]["outline_mm"] == child["geometry"]["outer"]
-            assert audit["metrics"]["sheet_area_mm2"] == 9400
-            assert audit["metrics"]["placed_area_mm2"] == 4000
-            assert audit["metrics"]["utilization_percent"] == 100 * 4000 / 9400
-            lineage = api(fresh, "GET", f"/api/stock/{child['id']}/lineage")
-            assert [entry["id"] for entry in lineage["stocks"]] == [parent["id"], child["id"]]
-            print(f"PASS reloaded second run {UUID(run['id'])}; 4000/9400 mm², two-generation lineage, four parsed exports")
+            verify_reopened(fresh, job, run, child, parent)
     finally:
         for process in reversed(services):
             stop(process)

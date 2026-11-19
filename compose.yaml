@@ -1,3 +1,12 @@
+x-offcut-app: &offcut-app
+  image: "${COMPOSE_PROJECT_NAME:-offcut}-app:local"
+  pull_policy: never
+  environment:
+    OFFCUT_DATABASE_URL: "${OFFCUT_CONTAINER_DATABASE_URL:-${OFFCUT_WORKER_DATABASE_URL:-}}"
+  depends_on:
+    postgres:
+      condition: service_healthy
+
 services:
   postgres:
     image: postgres:16.9
@@ -10,21 +19,34 @@ services:
     volumes:
       - offcut_postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    <<: *offcut-app
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    ports:
+      - "127.0.0.1:${OFFCUT_API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "/app/apps/api/.venv/bin/python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=2).close()"]
       interval: 2s
       timeout: 3s
       retries: 15
 
   worker:
-    build:
-      context: .
-      dockerfile: apps/api/worker.Dockerfile
-    environment:
-      OFFCUT_DATABASE_URL: ${OFFCUT_WORKER_DATABASE_URL:-}
-    depends_on:
-      postgres:
-        condition: service_healthy
-    stop_grace_period: 5s
+    <<: *offcut-app
+    init: true
+    command: ["/app/apps/api/.venv/bin/python", "-m", "offcut_api.worker", "--concurrency", "1"]
+    stop_grace_period: 15s
+
+  migrate:
+    <<: *offcut-app
+    profiles: ["migration"]
+    command: ["/app/apps/api/.venv/bin/python", "-m", "alembic", "upgrade", "head"]
 
 volumes:
   offcut_postgres:
