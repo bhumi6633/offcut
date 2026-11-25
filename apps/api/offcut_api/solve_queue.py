@@ -45,9 +45,13 @@ def interruption(row):
     return "queued", None
 
 
-def transition(connection, operation_id, state, code, attempts, *, token=None):
+def transition(connection, operation_id, state, code, attempts, *, token=None, diagnostics=None):
+    serialized = json.dumps(diagnostics) if diagnostics is not None else None
+    if serialized is not None and len(serialized) > 400_000:
+        serialized = None
     updated = connection.execute(text("""
         UPDATE solve_operations SET status=CAST(:state AS text), failure_code=:code, result_run_id=NULL,
+            failure_diagnostics=CAST(:diagnostics AS jsonb),
             lease_owner=NULL, lease_token=NULL, lease_expires_at=NULL,
             finished_at=CASE WHEN CAST(:state AS text)='queued' THEN NULL ELSE clock_timestamp() END,
             available_at=CASE WHEN CAST(:state AS text)='queued'
@@ -55,6 +59,7 @@ def transition(connection, operation_id, state, code, attempts, *, token=None):
             progress=CASE WHEN CAST(:state AS text)='queued' THEN '{}'::jsonb ELSE progress END
         WHERE """ + (fence if token is not None else "id=:id")), {
         "id": operation_id, "state": state, "code": code, "token": token,
+        "diagnostics": serialized,
         "backoff": min(1000, 250 * 2 ** max(0, attempts - 1)),
     })
     if updated.rowcount != 1:
@@ -98,7 +103,7 @@ def heartbeat(lease, progress, lease_seconds=DEFAULT_LEASE_SECONDS):
         return dict(row) if row is not None else None
 
 
-def finish(lease, *, payload=None, failure=None, retry=False):
+def finish(lease, *, payload=None, failure=None, retry=False, diagnostics=None):
     try:
         with transaction() as connection:
             row = connection.execute(text("""
@@ -126,7 +131,8 @@ def finish(lease, *, payload=None, failure=None, retry=False):
             else:
                 again = retry and row["attempt_count"] < row["max_attempts"]
                 transition(connection, row["id"], "queued" if again else "failed",
-                           None if again else failure, row["attempt_count"], token=row["lease_token"])
+                           None if again else failure, row["attempt_count"], token=row["lease_token"],
+                           diagnostics=diagnostics if not again and failure == "invalid_result" else None)
         return True
     except LostLease:
         return False

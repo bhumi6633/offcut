@@ -147,15 +147,47 @@ class Metrics(BaseModel):
     unoccupied_area_mm2: float
 
 
+DiagnosticId = Annotated[str, Field(max_length=256, pattern=r"^[^\x00]*$")]
+DiagnosticPoint = tuple[
+    Annotated[float, Field(ge=-3e6, le=3e6, allow_inf_nan=False)],
+    Annotated[float, Field(ge=-3e6, le=3e6, allow_inf_nan=False)],
+]
+
+
 class Violation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    code: str
-    instance_ids: list[str]
+    code: Annotated[str, Field(max_length=64)]
+    instance_ids: Annotated[list[DiagnosticId], Field(max_length=256)]
+    required_mm: Annotated[float, Field(ge=0, le=1e6, allow_inf_nan=False)] | None = None
+    measured_mm: Annotated[float, Field(ge=-3e6, le=3e6, allow_inf_nan=False)] | None = None
+
+
+class DiagnosticPlacement(BaseModel):
+    instance_id: DiagnosticId
+    outline_mm: Annotated[list[DiagnosticPoint], Field(min_length=3, max_length=1024)]
+
+
+class PlacementDiagnostics(BaseModel):
+    algorithm: Literal["shelf_baseline_v1", "contour_candidate_v1", "contour_stock_v2"]
+    sheet: Sheet
+    stock_outline_mm: Annotated[list[DiagnosticPoint], Field(max_length=1024)]
+    placements: Annotated[list[DiagnosticPlacement], Field(max_length=32)]
+    violations: Annotated[list[Violation], Field(min_length=1, max_length=64)]
+    violations_truncated: bool
+    preview_truncated: bool
+
+    @model_validator(mode="after")
+    def bound_preview(self):
+        if sum(len(item.outline_mm) for item in self.placements) > 2048:
+            raise ValueError("Placement preview exceeds its vertex limit.")
+        return self
 
 
 class ValidationFailure(BaseModel):
     code: Literal["layout_validation_failed"] = "layout_validation_failed"
-    violations: list[Violation]
+    violations: Annotated[list[Violation], Field(min_length=1, max_length=64)]
+    violations_truncated: bool = False
+    diagnostics: Annotated[list[PlacementDiagnostics], Field(max_length=2)] = Field(default_factory=list)
 
 
 class ResultData(BaseModel):
@@ -215,16 +247,38 @@ def native_request(job: NestingRequest, stock_outline_mm=()) -> offcut_engine.Ne
     )
 
 
-def validation_failure(*validations: offcut_engine.LayoutValidation) -> JSONResponse | None:
-    violations = [
-        Violation.model_validate(issue)
-        for validation in validations
-        for issue in validation.violations
-    ]
-    if violations:
-        logger.error("Independent native layout validation failed: %s", violations)
-        return JSONResponse(status_code=500, content=ValidationFailure(violations=violations).model_dump())
-    return None
+def diagnostic_failure(sheet, stock_outline, *checks) -> ValidationFailure | None:
+    groups = []
+    for algorithm, validation in checks:
+        if not validation.violations:
+            continue
+        issues = [Violation(
+            code=issue.code, instance_ids=[identifier[:256].replace("\x00", "\ufffd") for identifier in issue.instance_ids],
+            required_mm=issue.required_mm, measured_mm=issue.measured_mm,
+        ) for issue in validation.violations]
+        groups.append(PlacementDiagnostics(
+            algorithm=algorithm, sheet=sheet, stock_outline_mm=list(stock_outline),
+            placements=[DiagnosticPlacement(
+                instance_id=item.instance_id.replace("\x00", "\ufffd"), outline_mm=[(point.x, point.y) for point in item.outline_mm],
+            ) for item in validation.diagnostic_placements],
+            violations=issues, violations_truncated=validation.violations_truncated,
+            preview_truncated=validation.preview_truncated,
+        ))
+    if not groups:
+        return None
+    violations = [issue for group in groups for issue in group.violations]
+    return ValidationFailure(
+        violations=violations[:64], diagnostics=groups,
+        violations_truncated=len(violations) > 64 or any(group.violations_truncated for group in groups),
+    )
+
+
+def validation_failure(sheet, stock_outline, *checks) -> JSONResponse | None:
+    failure = diagnostic_failure(sheet, stock_outline, *checks)
+    if failure is None:
+        return None
+    logger.error("Independent native layout validation failed: %s", sorted({issue.code for issue in failure.violations}))
+    return JSONResponse(status_code=500, content=failure.model_dump())
 
 
 def result_data(sheet: Sheet, layout: offcut_engine.Layout, validation: offcut_engine.LayoutValidation) -> ResultData:
@@ -271,7 +325,7 @@ def compute_baseline(job: NestingRequest, control=None) -> SolveResponse | JSONR
         validation = offcut_engine.validate_layout(native, layout)
     except ValueError as error:
         return invalid_request(422, str(error), "parts")
-    failure = validation_failure(validation)
+    failure = validation_failure(job.sheet, (), ("shelf_baseline_v1", validation))
     if failure is not None:
         return failure
     return SolveResponse(**result_data(job.sheet, layout, validation).model_dump())
@@ -299,7 +353,9 @@ def compute_comparison(job: NestingRequest, control=None) -> ComparisonResponse 
         result = offcut_engine.compare_layouts(native_request(job), control) if control is not None else offcut_engine.compare_layouts(native_request(job))
     except ValueError as error:
         return invalid_request(422, str(error), "parts")
-    failure = validation_failure(result.shelf.validation, result.contour.validation)
+    failure = validation_failure(
+        job.sheet, (), ("shelf_baseline_v1", result.shelf.validation), ("contour_candidate_v1", result.contour.validation),
+    )
     if failure is not None:
         return failure
 

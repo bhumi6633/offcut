@@ -72,9 +72,11 @@ def test_quantization_collapse_returns_actionable_input_error(route):
 
 def test_comparison_never_returns_corrupted_strategy_as_valid(monkeypatch):
     empty = SimpleNamespace(validation=SimpleNamespace(violations=[]))
-    issue = SimpleNamespace(code="overlap", instance_ids=["A:1", "B:1"])
-    corrupted = SimpleNamespace(validation=SimpleNamespace(violations=[issue]))
+    issue = SimpleNamespace(code="overlap", instance_ids=["A:1", "B:1"], required_mm=None, measured_mm=None)
+    corrupted = SimpleNamespace(validation=SimpleNamespace(violations=[issue], diagnostic_placements=[],
+                                                           violations_truncated=False, preview_truncated=False))
     monkeypatch.setattr(offcut_engine, "compare_layouts", lambda _: SimpleNamespace(shelf=empty, contour=corrupted))
     response = client.post("/api/nesting/compare", json=job("interlocking"))
     assert response.status_code == 500
-    assert response.json()["violations"] == [{"code": "overlap", "instance_ids": ["A:1", "B:1"]}]
+    assert response.json()["violations"] == [{"code": "overlap", "instance_ids": ["A:1", "B:1"],
+                                               "required_mm": None, "measured_mm": None}]

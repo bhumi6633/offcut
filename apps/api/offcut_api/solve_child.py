@@ -1,5 +1,6 @@
 """One trusted solve subprocess. No database connections are opened here."""
 
+import json
 import os
 import shutil
 import sys
@@ -63,6 +64,8 @@ def main():
             outcome = compute_baseline(request, control)
         if isinstance(outcome, JSONResponse):
             envelope = {"failure": "invalid_input" if outcome.status_code == 422 else "invalid_result"}
+            if outcome.status_code == 500:
+                envelope["diagnostics"] = json.loads(outcome.body)
         else:
             envelope = {"result": outcome.model_dump(mode="json")}
     except (ValueError, PersistenceError):

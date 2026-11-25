@@ -63,7 +63,7 @@ def health() -> Health:
 def ready() -> Health:
     with transaction() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
-        if revision != "0008_solve_operations":
+        if revision != "0009_placement_diagnostics":
             raise unavailable()
     return Health()
 

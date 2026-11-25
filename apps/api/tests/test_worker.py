@@ -6,10 +6,12 @@ from threading import Barrier, Event
 from uuid import uuid4
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from offcut_api import operations, solve_queue
 from offcut_api.database import transaction
+from offcut_api.main import app
 from offcut_api.nesting import NestingRequest, compute_baseline
 from offcut_api.runs import bounded_run_payload
 from offcut_api.solve_queue import claim, finish, heartbeat, recover
@@ -202,7 +204,19 @@ def test_corrupted_subprocess_output_cannot_be_saved(migrated_database):
     envelope = json.dumps({"result": broken})
     script = "from pathlib import Path; import sys; (Path(sys.argv[1])/'result.json').write_text(" + repr(envelope) + ")"
     run_attempt(lease, Event(), spawn=scripted(script))
-    assert read(operation)["failure_code"] == "invalid_result"
+    failed = read(operation)
+    assert failed["failure_code"] == "invalid_result"
+    assert failed["result_run_id"] is None
+    assert failed["has_diagnostics"]
+    route = operation["status_url"] + "/diagnostics"
+    first = client.get(route).json()
+    group = first["diagnostics"][0]
+    assert group["violations"][0]["code"] == "outline_mismatch"
+    assert group["violations"][0]["instance_ids"] == [broken["placements"][0]["instance_id"]]
+    outline = group["placements"][0]["outline_mm"]
+    assert outline == [[x + 1, y] for x, y in broken["placements"][0]["outline_mm"]]
+    with TestClient(app) as fresh:
+        assert fresh.get(route).json() == first
     assert result_count(operation) == 0
 
 
@@ -215,6 +229,8 @@ def test_real_subprocess_saves_budget_limited_partial_comparison(migrated_databa
     run_attempt(owned(operation), Event())
     final = read(operation)
     assert final["status"] == "succeeded", final
+    assert not final["has_diagnostics"]
+    assert client.get(operation["status_url"] + "/diagnostics").status_code == 404
     assert final["progress"]["candidate_evaluations"] > 0
     saved = client.get(f"/api/jobs/{job['id']}/runs/{final['result_run_id']}").json()
     contour = saved["result"]["contour"]

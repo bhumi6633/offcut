@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from .database import PersistenceError, require_row, transaction
 from .jobs import read_job_row
-from .nesting import BoundedNestingRoute
+from .nesting import BoundedNestingRoute, ValidationFailure
 from .runs import Mode, RunRequest, canonical_json, capture_inputs
 from .stock import Offset, PageSize
 
@@ -62,6 +62,7 @@ class Operation(BaseModel):
     progress: Progress
     failure_code: str | None
     failure_message: str | None
+    has_diagnostics: bool
     result_run_id: UUID | None
     result_stale: bool | None
 
@@ -70,7 +71,7 @@ public_select = """
     SELECT o.id, o.job_id, o.job_revision, o.stock_id, o.stock_revision, o.mode, o.input_fingerprint,
        o.status, o.attempt_count, o.max_attempts, o.cancel_requested, o.created_at,
        o.started_at, o.finished_at, o.queue_deadline, o.execution_deadline, o.progress,
-       o.failure_code, o.result_run_id,
+       o.failure_code, o.result_run_id, o.failure_diagnostics IS NOT NULL AS has_diagnostics,
        CASE WHEN o.result_run_id IS NOT NULL THEN
            (r.stale_at_creation OR o.job_revision<>jobs.revision OR
             (o.stock_id IS NOT NULL AND (stock.revision<>o.stock_revision OR stock.status<>'available')))
@@ -132,6 +133,15 @@ def submit(job_id: UUID, data: Submission, response: Response):
         result = get_public(connection, operation_id)
     response.headers["Location"] = result.status_url
     return result
+
+
+@router.get("/solve-operations/{operation_id}/diagnostics", response_model=ValidationFailure)
+def placement_diagnostics(operation_id: UUID):
+    with transaction() as connection:
+        row = connection.execute(text("""
+            SELECT failure_diagnostics FROM solve_operations WHERE id=:id AND failure_diagnostics IS NOT NULL
+        """), {"id": operation_id}).mappings().one_or_none()
+        return require_row(row, "Placement diagnostics")["failure_diagnostics"]
 
 
 @router.get("/solve-operations/{operation_id}", response_model=Operation)

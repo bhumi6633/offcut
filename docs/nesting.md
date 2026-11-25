@@ -32,7 +32,35 @@ Sheet dimensions must be finite, positive and at most 1,000,000 mm. The full she
 
 HTTP 200 returns `status` (`complete`, `partial` or `empty`), `algorithm`, `validation_status`, `sheet`, `placements`, `unplaced`, `metrics`, `solve_duration_ms` and `validation_duration_ms`. Each placement includes a part ID, instance ID, rotation, position and transformed `outline_mm`. Each unplaced instance has its part ID, instance ID and reason. Counts are reconciled against the original request.
 
-Malformed or invalid inputs return HTTP 400 or 422 and a structured `invalid_request` with `issues`. Oversized requests return HTTP 413 using the same structure. If independent validation fails, the service returns HTTP 500 with `layout_validation_failed` and a `violations` array containing codes and implicated instance IDs. The endpoint runs this bounded work in a threadpool and releases the Python GIL during native computation. Long-running optimized solves will require worker jobs.
+Malformed or invalid inputs return HTTP 400 or 422 and a structured `invalid_request` with `issues`. Oversized requests return HTTP 413 using the same structure. If independent validation fails, the service returns HTTP 500 with `layout_validation_failed` and [structured placement diagnostics](#placement-validation-diagnostics). The endpoint runs this bounded work in a threadpool and releases the Python GIL during native computation. Long-running optimized solves will require worker jobs.
+
+## Placement validation diagnostics
+
+The independent validator reconstructs each supported transform from saved or submitted source geometry. It checks the supplied outline for consistency and uses the reconstructed outline for containment, margins, overlap and spacing. Diagnostics use stable instance IDs of the form `part_id:ordinal`. Unknown or malformed references retain their reported IDs for investigation. They have no canonical outline unless the instance matches the saved part.
+
+| Code | Interpretation |
+| --- | --- |
+| `out_of_bounds` | Reconstructed part extends past the stock's rectangular bounds. |
+| `outside_stock_region` | Part crosses the actual remnant boundary, including concave notches. |
+| `edge_margin_violation` | Part is inside the bounds but does not meet the requested stock-edge margin. |
+| `overlap` | Reconstructed parts intersect with positive area above tolerance. Full containment also counts. |
+| `part_spacing_violation` | Two parts have less than the required edge-to-edge separation. |
+| `forbidden_rotation` | The requested transform uses an unsupported or unallowed rotation. |
+| `duplicate_instance_id`, `unknown_part_id`, `invalid_instance_id` | An instance is repeated, refers to a missing part, or does not belong to the named part and quantity. |
+| `count_mismatch`, `excess_quantity` | Placement and unplaced records do not reconcile. A count mismatch lists missing expected instance IDs when known. |
+| `outline_mismatch`, `nonfinite_transform`, `invalid_unplaced_reason` | The result contains inconsistent geometry, non-finite coordinates, or an unsupported unplaced reason. |
+
+Distances are in millimetres. `required_mm` is present for margin and spacing failures. `measured_mm` is available for the minimum rectangular edge clearance, which can be slightly negative within the containment tolerance. No penetration depth or closest-point distance is estimated. Existing distance tolerance is 10⁻⁹ mm. Polygon containment and overlap use the 10⁻⁶ mm contour grid and an area tolerance of 10⁻¹² mm². Touching is allowed at zero spacing.
+
+For example, a part 1 mm from the rectangular stock edge with a 5 mm margin produces this violation:
+
+```json
+{"code":"edge_margin_violation","instance_ids":["panel:1"],"required_mm":5.0,"measured_mm":1.0}
+```
+
+The response includes a flat `violations` list capped at 64, with `violations_truncated`. The `diagnostics` array groups failures by algorithm, each with up to 64 violations and bounded geometry for implicated instances. A group includes the stock dimensions, actual polygon outline for a remnant, and up to 32 reconstructed outlines using at most 2,048 placement vertices. `preview_truncated` marks the preview limit. Geometry-free issues still have text and IDs. No contact-point or overlap-region witness is emitted.
+
+A valid partial or empty layout retains its normal result status. Work limits describe the search and do not prove that the unplaced instances cannot fit.
 
 ## Contour candidate search
 

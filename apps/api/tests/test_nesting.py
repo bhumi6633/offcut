@@ -1,7 +1,6 @@
 import asyncio
 from importlib.machinery import ExtensionFileLoader
 from pathlib import Path
-from types import SimpleNamespace
 
 import httpx
 import offcut_engine
@@ -136,11 +135,18 @@ def test_request_size_limit_before_read_and_during_streaming():
 
 
 def test_invalid_solver_result_is_an_internal_error(monkeypatch):
-    issue = SimpleNamespace(code="overlap", instance_ids=["rect:1", "rect:2"])
-    monkeypatch.setattr(offcut_engine, "validate_layout", lambda *args: SimpleNamespace(violations=[issue]))
-    response = client.post(endpoint, json=job())
+    request = job(quantity=2)
+    outline = request["parts"][0]["outline_mm"]
+    layout = offcut_engine.Layout([
+        offcut_engine.Placement("rect", f"rect:{index}", 0, 0, 0, outline)
+        for index in (1, 2)
+    ], [])
+    monkeypatch.setattr(offcut_engine, "solve_shelves", lambda *_: layout)
+    response = client.post(endpoint, json=request)
     assert response.status_code == 500
-    assert response.json() == {
-        "code": "layout_validation_failed",
-        "violations": [{"code": "overlap", "instance_ids": ["rect:1", "rect:2"]}],
-    }
+    failure = response.json()
+    assert failure["code"] == "layout_validation_failed"
+    assert {"code": "overlap", "instance_ids": ["rect:1", "rect:2"],
+            "required_mm": None, "measured_mm": None} in failure["violations"]
+    assert failure["diagnostics"][0]["placements"][0]["outline_mm"] == outline
+    assert "metrics" not in failure

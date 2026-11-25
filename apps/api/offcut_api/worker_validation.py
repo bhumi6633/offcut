@@ -6,10 +6,16 @@ import offcut_engine
 
 from .nesting import (
     ComparisonMetrics, ComparisonResponse, NestingRequest, SolveResponse, comparison_result,
-    native_request,
+    diagnostic_failure, native_request,
 )
 from .runs import IrregularResponse
 from .stock_region import StockRegion
+
+
+class PlacementValidationError(ValueError):
+    def __init__(self, detail):
+        super().__init__("Independent layout validation failed.")
+        self.detail = detail
 
 
 def validate_result(snapshot, payload):
@@ -18,11 +24,10 @@ def validate_result(snapshot, payload):
     region = StockRegion.model_validate(region_data) if region_data else None
     polygon = region is not None and region.kind == "polygon"
     native = native_request(request, region.outline_mm if polygon else ())
-    requested_count = sum(part.quantity for part in request.parts)
+    stock_outline = region.outline_mm if polygon else ()
 
     def check(result, algorithm):
         if (result.algorithm != algorithm or result.sheet != request.sheet or
-                len(result.placements) + len(result.unplaced) != requested_count or
                 not isfinite(result.solve_duration_ms) or result.solve_duration_ms < 0):
             raise ValueError("Invalid solver result header.")
         if hasattr(result, "candidate_evaluations") and (
@@ -36,8 +41,11 @@ def validate_result(snapshot, payload):
             for item in result.placements
         ], [offcut_engine.Unplaced(item.part_id, item.instance_id, item.reason) for item in result.unplaced])
         validation = offcut_engine.validate_layout(native, layout)
-        if validation.violations:
-            raise ValueError("Independent layout validation failed.")
+        failure = diagnostic_failure(request.sheet, stock_outline, (algorithm, validation))
+        if failure is not None:
+            raise PlacementValidationError(failure)
+        if getattr(result, "stop_reason", None) == "invalid_candidate_layout":
+            raise ValueError("Rejected search output cannot be saved.")
         metrics = type(result.metrics).model_validate(validation.metrics)
         for name, value in metrics.model_dump().items():
             supplied = getattr(result.metrics, name)

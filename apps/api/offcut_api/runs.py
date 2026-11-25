@@ -170,7 +170,10 @@ def solve_on_remnant(request: NestingRequest, region: StockRegion, control=None)
         result = offcut_engine.solve_irregular(native_request(request, region.outline_mm), control)
     except ValueError as error:
         raise PersistenceError(422, "invalid_geometry", str(error)) from error
-    failure = validation_failure(result.validation)
+    failure = validation_failure(
+        request.sheet, region.outline_mm,
+        ("contour_stock_v2", result.rejected_validation or result.validation),
+    )
     if failure is not None:
         return failure
     if not isclose(result.validation.metrics.sheet_area_mm2, region.area_mm2, rel_tol=1e-12, abs_tol=1e-9):

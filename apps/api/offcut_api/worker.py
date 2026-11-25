@@ -17,7 +17,8 @@ from .database import PersistenceError
 from .runs import bounded_run_payload
 from .solve_ipc import INPUT_LIMIT, OUTPUT_LIMIT, PROGRESS_LIMIT, read_json, write_json
 from .solve_queue import DEFAULT_LEASE_SECONDS, claim, finish, heartbeat, recover
-from .worker_validation import validate_result
+from .nesting import ValidationFailure
+from .worker_validation import PlacementValidationError, validate_result
 
 logger = logging.getLogger(__name__)
 POLL_SECONDS = 0.1
@@ -117,10 +118,16 @@ def run_attempt(lease, stop, *, spawn=spawn_solver, lease_seconds=DEFAULT_LEASE_
                 envelope = read_json(directory / "result.json", OUTPUT_LIMIT)
                 failure = envelope.get("failure")
                 if failure in ("invalid_input", "invalid_result", "result_limit"):
-                    finish(lease, failure=failure)
+                    diagnostics = envelope.get("diagnostics") if failure == "invalid_result" else None
+                    if diagnostics is not None:
+                        diagnostics = ValidationFailure.model_validate(diagnostics).model_dump(mode="json")
+                    finish(lease, failure=failure, diagnostics=diagnostics)
                     return
                 checked = validate_result(lease["snapshot"], envelope["result"])
                 payload = bounded_run_payload(lease["snapshot"], checked)
+            except PlacementValidationError as error:
+                finish(lease, failure="invalid_result", diagnostics=error.detail.model_dump(mode="json"))
+                return
             except (OverflowError, PersistenceError):
                 finish(lease, failure="result_limit")
                 return
