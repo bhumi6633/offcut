@@ -57,3 +57,7 @@ body[data-remnant-review] [data-page-panels="register"]{display:block}
 #nesting-generate[hidden],#nesting-inspect-link[hidden],#nesting-stock-lineage[hidden]{display:none!important}
 #nesting-outline .nesting-stock-polygon{fill:#173638;stroke:#86b8bc}
 #stock-lineage-panel[hidden]{display:none!important}
+#placement-diagnostics-canvas{display:block;height:clamp(200px,40vh,420px)}
+#placement-diagnostics[hidden],#placement-issue-field[hidden],#placement-diagnostics-canvas[hidden]{display:none}
+#placement-diagnostics-canvas .placement-issue-highlight{stroke:#ff865e;stroke-width:3;stroke-dasharray:6 3;fill:#503024}
+#placement-diagnostics-canvas .remnant-occupied:not(.placement-issue-highlight){fill:#273d43;stroke:#778087}

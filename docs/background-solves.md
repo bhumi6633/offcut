@@ -33,7 +33,11 @@ The worker publishes measured candidate evaluations and completed strategy passe
 
 - `POST /api/jobs/{job_id}/solve-operations` accepts `revision`, `mode` and `idempotency_key`. It returns HTTP 202 and a `Location` header with the operation status URL.
 - `GET /api/solve-operations/{id}` reads status, timestamps, attempts, available progress, failure code/message and the resulting run ID. Lease tokens remain private.
+- `GET /api/solve-operations/{id}/diagnostics` returns bounded placement evidence when `has_diagnostics` is true. Otherwise it returns 404. The operation remains failed with no saved run or export. Older failures and failures without reconstructable results may contain only the generic failure message. [Diagnostic contract](nesting.md#placement-validation-diagnostics)
 - `GET /api/jobs/{job_id}/solve-operations` returns recent operations with bounded `limit` and `offset`.
 - `POST /api/solve-operations/{id}/cancel` requests cancellation. The immutable result uses the existing saved-run endpoint.
 
 Run Alembic migrations, then start the separate worker with `uv --directory apps/api run --locked python -m offcut_api.worker --concurrency 1` in a terminal with the same database URL as the API. For a containerized worker, follow the [Compose build and startup steps](container-demo.md). The host and Compose service network use distinct PostgreSQL URLs. A running worker is needed to sweep expired operations.
+
+
+In **Convergence & workers**, select the job and click **Inspect placement issues** on a failed operation when the action is available. Use the **Placement issue** selector with the keyboard or mouse. The text names the affected instances and relevant dimensions. The canvas uses stock-local, Y-up geometry and marks affected reconstructed outlines with a dashed stroke. A search that stops early can still save a valid partial or empty result. It does not show as a placement failure.

@@ -6,7 +6,8 @@
     "test:persistence": "node stock.cjs && node jobs.cjs && node remnants.cjs && node irregular-stock.cjs",
     "test:stock": "node stock.cjs",
     "test": "node check.cjs && node nesting.cjs && node comparison.cjs",
-    "test:exports": "node exports.cjs"
+    "test:exports": "node exports.cjs",
+    "test:diagnostics": "node placement-diagnostics.cjs"
   },
   "devDependencies": {
     "playwright": "1.65.1"

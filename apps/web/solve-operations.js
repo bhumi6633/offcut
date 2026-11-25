@@ -1,4 +1,5 @@
 import { apiJSON } from "./planning-api.js";
+import { openPlacementDiagnostics, closePlacementDiagnostics } from "./placement-diagnostics.js";
 import { sourceRunLink } from "./remnant-preview.js";
 
 const byId = (id) => document.getElementById(id);
@@ -91,6 +92,12 @@ function card(operation) {
   }
 
   if (operation.failure_message) item.append(element("p", "text-on-surface-variant", operation.failure_message));
+  if (operation.has_diagnostics && byId("placement-diagnostics")) {
+    const details = element("button", "planning-action self-start", "Inspect placement issues");
+    details.type = "button";
+    details.addEventListener("click", () => openPlacementDiagnostics(operation));
+    item.append(details);
+  }
   if (operation.result_run_id) {
     if (operation.result_stale) item.append(element("p", "text-secondary", "Historical result · The job or stock changed."));
     const link = element("a", "text-secondary self-start", "View result");
@@ -198,6 +205,7 @@ submitForm?.addEventListener("submit", (event) => {
 
 retryButton?.addEventListener("click", () => { if (pending) submit(pending); });
 picker.addEventListener("change", () => {
+  closePlacementDiagnostics();
   try { sessionStorage.setItem(selectedJobKey, picker.value); } catch {}
   operations = [];
   render();

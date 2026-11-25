@@ -14,6 +14,15 @@
   <p id="background-status" role="status" class="text-on-surface-variant"></p>
   <button id="background-refresh" class="planning-action self-start" type="button">Refresh operations</button>
   <div id="background-list" class="grid grid-cols-1 lg:grid-cols-2 gap-space-md"></div>
+  <section id="placement-diagnostics" class="bg-surface-container-low rounded p-space-md" hidden aria-labelledby="placement-diagnostics-heading">
+    <h3 id="placement-diagnostics-heading" class="font-headline-md">Placement validation failed</h3>
+    <p id="placement-diagnostics-status" role="status" class="text-on-surface-variant"></p>
+    <label id="placement-issue-field" class="block" hidden>Placement issue
+      <select id="placement-issue" class="planning-field max-w-full"></select>
+    </label>
+    <p id="placement-issue-detail" class="break-words" aria-live="polite"></p>
+    <svg id="placement-diagnostics-canvas" class="w-full" role="img" aria-label="Rejected placement geometry" hidden></svg>
+  </section>
 </section>
 <!-- Top KPI Summary Telemetry Strip --><section class="w-full px-gutter pt-space-md pb-space-lg" data-page-panels="compare" data-page-hidden>
 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md">
