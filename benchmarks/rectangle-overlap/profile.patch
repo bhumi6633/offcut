@@ -1,0 +1,56 @@
+diff --git a/packages/engine/src/contour_geometry.cpp b/packages/engine/src/contour_geometry.cpp
+index 947de20..4830c63 100644
+--- a/packages/engine/src/contour_geometry.cpp
++++ b/packages/engine/src/contour_geometry.cpp
+@@ -5,0 +6 @@
++#include <chrono>
+@@ -10,0 +12 @@ namespace offcut {
++extern thread_local double clearance_edges_ms;
+@@ -170 +172,5 @@ Clearance clearance(const Contour& a, const Contour& b, double spacing_mm) {
+-    return boundary_closer_than(a, b, required) ? Clearance::spacing : Clearance::sufficient;
++    const auto start = std::chrono::steady_clock::now();
++    const auto close = boundary_closer_than(a, b, required);
++    clearance_edges_ms += std::chrono::duration<double, std::milli>(
++        std::chrono::steady_clock::now() - start).count();
++    return close ? Clearance::spacing : Clearance::sufficient;
+diff --git a/packages/engine/src/contour_search.cpp b/packages/engine/src/contour_search.cpp
+index 8586a18..99e2c94 100644
+--- a/packages/engine/src/contour_search.cpp
++++ b/packages/engine/src/contour_search.cpp
+@@ -7,0 +8 @@
++#include <cstdio>
+@@ -12,0 +14 @@ namespace offcut {
++thread_local double clearance_edges_ms = 0;
+@@ -15,0 +18,18 @@ using Clock = std::chrono::steady_clock;
++struct Profile {
++    double search = 0, construction = 0, containment = 0, clearance = 0, validation = 0;
++    ~Profile() {
++        std::fprintf(stderr, "solve_ms=%.3f construction_ms=%.3f containment_ms=%.3f clearance_ms=%.3f internal_validation_ms=%.3f clearance_edges_ms=%.3f\n",
++                     search, construction, containment, clearance, validation, clearance_edges_ms);
++    }
++};
++thread_local Profile profile;
++struct Timer {
++    double& accumulated;
++    Clock::time_point start = Clock::now();
++    ~Timer() { accumulated += std::chrono::duration<double, std::milli>(Clock::now() - start).count(); }
++};
++template <typename Function>
++auto timed(double& accumulated, Function function) {
++    Timer timer{accumulated};
++    return function();
++}
+@@ -78,0 +99,2 @@ bool place_instance(Layout& layout, std::vector<Contour>& placed, const Instance
++    {
++    Timer timer{profile.construction};
+@@ -147,0 +170 @@ bool place_instance(Layout& layout, std::vector<Contour>& placed, const Instance
++    }
+@@ -159 +182 @@ bool place_instance(Layout& layout, std::vector<Contour>& placed, const Instance
+-        if (boundary && stock_fit(*boundary, transformed, margin) != StockFit::inside) continue;
++        if (boundary && timed(profile.containment, [&] { return stock_fit(*boundary, transformed, margin); }) != StockFit::inside) continue;
+@@ -163 +186 @@ bool place_instance(Layout& layout, std::vector<Contour>& placed, const Instance
+-            if (clearance(transformed, neighbor, spacing) != Clearance::sufficient) {
++            if (timed(profile.clearance, [&] { return clearance(transformed, neighbor, spacing); }) != Clearance::sufficient) {
+@@ -241,0 +265,2 @@ StrategyResult search(const NestingRequest& request, SearchBudget budget, SolveC
++    profile.search += solve_ms;
++    Timer validation{profile.validation};

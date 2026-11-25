@@ -1,0 +1,8 @@
+mixed_sizes
+solve_ms=601.126 construction_ms=51.331 containment_ms=0.000 clearance_ms=464.984 internal_validation_ms=1.222 clearance_edges_ms=5.917
+large_budget
+solve_ms=263.249 construction_ms=135.837 containment_ms=0.000 clearance_ms=95.387 internal_validation_ms=1.612 clearance_edges_ms=4.157
+irregular_slanted
+solve_ms=757.699 construction_ms=63.523 containment_ms=492.195 clearance_ms=131.337 internal_validation_ms=2.765 clearance_edges_ms=3.352
+spacing_partial
+solve_ms=12.241 construction_ms=4.022 containment_ms=0.000 clearance_ms=6.911 internal_validation_ms=0.784 clearance_edges_ms=0.025

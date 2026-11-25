@@ -30,3 +30,7 @@ apps/api/.venv/bin/python fixtures/run_nesting_comparison.py --suite all \
 ```
 
 All 90 applicable measured layouts validated. Shelf was inapplicable for 10 polygon-stock entries. There were no deadline stops. Contour improved interlocking utilization by 36 percentage points, trailed shelf by 1.34 points on mixed sizes and 1.17 points on the larger bounded job, and hit its geometry limit on the 25-instance fixture. Four rectangular fixtures tied on utilization. The result is specific to this synthetic fixture suite, work budget, machine, and build. Five repetitions support a median and observed range.
+
+## Engine performance investigation
+
+The [rectangle overlap performance note](rectangle-overlap/README.md) records the measured bottleneck, the search-only shortcut, and before-and-after results under fixed work and equal deadlines.
