@@ -34,5 +34,6 @@ StockFit stock_fit(const StockBoundary& stock, const Contour& part, double margi
 
 enum class Clearance { sufficient, overlap, spacing };
 Clearance clearance(const Contour& a, const Contour& b, double spacing_mm);
+Clearance search_clearance(const Contour& a, const Contour& b, double spacing_mm);
 
 }  // namespace offcut

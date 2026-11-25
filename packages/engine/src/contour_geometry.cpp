@@ -147,10 +147,39 @@ StockFit stock_fit(const StockBoundary& stock, const Contour& part, double margi
     return StockFit::inside;
 }
 
-Clearance clearance(const Contour& a, const Contour& b, double spacing_mm) {
+namespace {
+
+std::optional<Clipper2Lib::Rect64> grid_rectangle(const Clipper2Lib::Path64& path) {
+    if (path.size() != 4) return std::nullopt;
+    const auto& [x0, y0] = path[0];
+    const auto& [x1, y1] = path[1];
+    const auto& [x2, y2] = path[2];
+    const auto& [x3, y3] = path[3];
+    if (x0 == x2 || y0 == y2) return std::nullopt;
+    const bool horizontal_first = x0 == x3 && x1 == x2 && y0 == y1 && y2 == y3;
+    const bool vertical_first = x0 == x1 && x2 == x3 && y0 == y3 && y1 == y2;
+    if (!horizontal_first && !vertical_first) return std::nullopt;
+    return Clipper2Lib::Rect64{std::min(x0, x2), std::min(y0, y2), std::max(x0, x2), std::max(y0, y2)};
+}
+
+bool definite_rectangle_overlap(const Contour& a, const Contour& b) {
+    const auto first = grid_rectangle(a.path);
+    const auto second = grid_rectangle(b.path);
+    if (!first || !second) return false;
+    // Two ticks on both axes imply at least four square ticks, safely
+    // above the one-square-tick tolerance. Contacts and thin slivers use Clipper.
+    return std::min(first->right, second->right) - std::max(first->left, second->left) >= 2 &&
+           std::min(first->bottom, second->bottom) - std::max(first->top, second->top) >= 2;
+}
+
+template <bool search>
+Clearance check_clearance(const Contour& a, const Contour& b, double spacing_mm) {
     const double gap_x = std::max(b.bounds.min.x - a.bounds.max.x, a.bounds.min.x - b.bounds.max.x);
     const double gap_y = std::max(b.bounds.min.y - a.bounds.max.y, a.bounds.min.y - b.bounds.max.y);
     if (gap_x < 0 && gap_y < 0) {
+        if constexpr (search) {
+            if (definite_rectangle_overlap(a, b)) return Clearance::overlap;
+        }
         Clipper2Lib::Clipper64 clipper;
         clipper.AddSubject({a.path});
         clipper.AddClip({b.path});
@@ -168,6 +197,16 @@ Clearance clearance(const Contour& a, const Contour& b, double spacing_mm) {
         return Clearance::sufficient;
     }
     return boundary_closer_than(a, b, required) ? Clearance::spacing : Clearance::sufficient;
+}
+
+}  // namespace
+
+Clearance clearance(const Contour& a, const Contour& b, double spacing_mm) {
+    return check_clearance<false>(a, b, spacing_mm);
+}
+
+Clearance search_clearance(const Contour& a, const Contour& b, double spacing_mm) {
+    return check_clearance<true>(a, b, spacing_mm);
 }
 
 }  // namespace offcut

@@ -160,7 +160,7 @@ bool place_instance(Layout& layout, std::vector<Contour>& placed, const Instance
         bool feasible = true;
         for (const auto& neighbor : placed) {
             if (!work.available()) return false;
-            if (clearance(transformed, neighbor, spacing) != Clearance::sufficient) {
+            if (search_clearance(transformed, neighbor, spacing) != Clearance::sufficient) {
                 feasible = false;
                 break;
             }

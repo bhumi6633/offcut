@@ -44,3 +44,27 @@ TEST_CASE("Precision rejects a native-valid outline that collapses on the grid")
     const NestingRequest limit{{1e6, 1e6}, 0, 0, {{"A", square(1e6).points, 1, false}}};
     CHECK(validate_layout(limit, solve_shelves(limit)).violations.empty());
 }
+
+TEST_CASE("Rectangle overlap shortcut agrees with unfiltered clearance") {
+    // Include clockwise / counterclockwise, reversed corner order, and
+    // a nonsquare rectangle with the axes exchanged by a quarter turn.
+    const auto rect = make_contour({{0, 0}, {12, 0}, {12, 8}, {0, 8}});
+    const auto turned = make_contour({{8, 12}, {8, 0}, {0, 0}, {0, 12}});
+    const auto concave = make_contour({{0, 0}, {8, 0}, {8, 2}, {2, 2}, {2, 8}, {0, 8}});
+    const auto diamond = make_contour({{4, 0}, {8, 4}, {4, 8}, {0, 4}});
+    for (const double origin : {0.0, 999'980.0}) {
+        const auto fixed = translate_contour(rect, {origin, origin});
+        for (const auto* moving : {&turned, &concave, &diamond}) {
+            for (const double gap : {-5.0, -2e-6, -1e-6, -0.4e-6, 0.0, 1e-6, 3.0}) {
+                for (const Point offset : {Point{12 + gap, 8 + gap}, Point{12 + gap, 0}}) {
+                    const auto placed = translate_contour(*moving, {origin + offset.x, origin + offset.y});
+                    for (const double spacing : {0.0, 1e-6, 3.0}) {
+                        CAPTURE(origin, gap, offset.x, offset.y, spacing);
+                        CHECK(search_clearance(fixed, placed, spacing) == clearance(fixed, placed, spacing));
+                        CHECK(search_clearance(placed, fixed, spacing) == clearance(placed, fixed, spacing));
+                    }
+                }
+            }
+        }
+    }
+}
