@@ -255,6 +255,7 @@ StrategyResult search(const NestingRequest& request, SearchBudget budget, SolveC
         }
     }
     if (!have_valid && boundary) {
+        contour.rejected_validation = std::move(contour.validation);
         Layout fallback;
         for (const auto& instance : instances) mark_unplaced(fallback, instance, shapes[instance.type], request);
         contour.layout = std::move(fallback);

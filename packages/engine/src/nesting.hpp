@@ -3,6 +3,7 @@
 #include "geometry.hpp"
 
 #include <atomic>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -64,6 +65,8 @@ struct Layout {
 struct LayoutViolation {
     std::string code;
     std::vector<std::string> instance_ids;
+    std::optional<double> required_mm;
+    std::optional<double> measured_mm;
 };
 
 struct LayoutMetrics {
@@ -79,6 +82,9 @@ struct LayoutMetrics {
 
 struct LayoutValidation {
     std::vector<LayoutViolation> violations;
+    bool violations_truncated = false;
+    std::vector<Placement> diagnostic_placements;
+    bool preview_truncated = false;
     LayoutMetrics metrics;
     double validation_duration_ms = 0;
 };

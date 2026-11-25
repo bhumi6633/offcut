@@ -87,7 +87,9 @@ PYBIND11_MODULE(offcut_engine, module) {
         .def_readonly("solve_duration_ms", &Layout::solve_duration_ms);
     py::class_<LayoutViolation>(module, "LayoutViolation")
         .def_readonly("code", &LayoutViolation::code)
-        .def_readonly("instance_ids", &LayoutViolation::instance_ids);
+        .def_readonly("instance_ids", &LayoutViolation::instance_ids)
+        .def_readonly("required_mm", &LayoutViolation::required_mm)
+        .def_readonly("measured_mm", &LayoutViolation::measured_mm);
     py::class_<LayoutMetrics>(module, "LayoutMetrics")
         .def_readonly("requested_count", &LayoutMetrics::requested_count)
         .def_readonly("placed_count", &LayoutMetrics::placed_count)
@@ -99,12 +101,16 @@ PYBIND11_MODULE(offcut_engine, module) {
         .def_readonly("occupied_height_mm", &LayoutMetrics::occupied_height_mm);
     py::class_<LayoutValidation>(module, "LayoutValidation")
         .def_readonly("violations", &LayoutValidation::violations)
+        .def_readonly("violations_truncated", &LayoutValidation::violations_truncated)
+        .def_readonly("diagnostic_placements", &LayoutValidation::diagnostic_placements)
+        .def_readonly("preview_truncated", &LayoutValidation::preview_truncated)
         .def_readonly("metrics", &LayoutValidation::metrics)
         .def_readonly("validation_duration_ms", &LayoutValidation::validation_duration_ms);
 
     py::class_<StrategyResult>(module, "StrategyResult")
         .def_readonly("layout", &StrategyResult::layout)
         .def_readonly("validation", &StrategyResult::validation)
+        .def_readonly("rejected_validation", &StrategyResult::rejected_validation)
         .def_readonly("candidate_evaluations", &StrategyResult::candidate_evaluations)
         .def_readonly("internal_validation_duration_ms", &StrategyResult::internal_validation_duration_ms)
         .def_readonly("search_complete", &StrategyResult::search_complete)

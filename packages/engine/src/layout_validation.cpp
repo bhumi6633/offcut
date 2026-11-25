@@ -47,8 +47,13 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
     }
 
     LayoutValidation result;
-    const auto record = [&](std::string code, std::vector<std::string> ids = {}) {
-        result.violations.push_back({std::move(code), std::move(ids)});
+    const auto record = [&](std::string code, std::vector<std::string> ids = {},
+                            std::optional<double> required = {}, std::optional<double> measured = {}) {
+        if (result.violations.size() == 64) {
+            result.violations_truncated = true;
+            return;
+        }
+        result.violations.push_back({std::move(code), std::move(ids), required, measured});
     };
     auto& metrics = result.metrics;
     metrics.requested_count = expected.size();
@@ -106,14 +111,14 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
             record("out_of_bounds", {id});
             continue;
         } else if (!boundary && std::min(sheet_x_gap, sheet_y_gap) < request.edge_margin_mm - layout_tolerance_mm) {
-            record("edge_margin_violation", {id});
+            record("edge_margin_violation", {id}, request.edge_margin_mm, std::min(sheet_x_gap, sheet_y_gap));
         }
         metrics.occupied_height_mm = std::max(metrics.occupied_height_mm, bounds.max.y);
         auto contour = translate_contour(orientations.at({placement.part_id, placement.rotation_deg}), at);
         if (boundary) {
             switch (stock_fit(*boundary, contour, request.edge_margin_mm)) {
                 case StockFit::outside: record("outside_stock_region", {id}); break;
-                case StockFit::margin: record("edge_margin_violation", {id}); break;
+                case StockFit::margin: record("edge_margin_violation", {id}, request.edge_margin_mm); break;
                 case StockFit::inside: break;
             }
         }
@@ -126,7 +131,7 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
             const auto& [second_id, b] = checked[j];
             switch (clearance(a, b, request.part_spacing_mm)) {
                 case Clearance::overlap: record("overlap", {first_id, second_id}); break;
-                case Clearance::spacing: record("part_spacing_violation", {first_id, second_id}); break;
+                case Clearance::spacing: record("part_spacing_violation", {first_id, second_id}, request.part_spacing_mm); break;
                 case Clearance::sufficient: break;
             }
         }
@@ -151,6 +156,29 @@ LayoutValidation validate_layout(const NestingRequest& request, const Layout& la
         metrics.placed_area_mm2 += count * by_part_id.at(part_id)->geometry.area_mm2;
     metrics.utilization_percent = 100 * metrics.placed_area_mm2 / metrics.sheet_area_mm2;
     metrics.unoccupied_area_mm2 = metrics.sheet_area_mm2 - metrics.placed_area_mm2;
+    if (!result.violations.empty()) {
+        std::set<std::string> affected;
+        for (const auto& issue : result.violations)
+            affected.insert(issue.instance_ids.begin(), issue.instance_ids.end());
+        std::size_t remaining_vertices = 2048;
+        for (const auto& placement : layout.placements) {
+            if (!affected.contains(placement.instance_id)) continue;
+            const auto part = expected.find(placement.instance_id);
+            const Point at{placement.x_mm, placement.y_mm};
+            if (part == expected.end() || part->second->source.part_id != placement.part_id ||
+                !finite(at) || std::abs(at.x) > max_coordinate_mm || std::abs(at.y) > max_coordinate_mm ||
+                (placement.rotation_deg != 0 && placement.rotation_deg != 90)) continue;
+            if (result.diagnostic_placements.size() == 32 ||
+                part->second->geometry.vertex_count > remaining_vertices) {
+                result.preview_truncated = true;
+                continue;
+            }
+            auto outline = transform_outline(*part->second, placement.rotation_deg, at);
+            remaining_vertices -= outline.size();
+            result.diagnostic_placements.push_back({placement.part_id, placement.instance_id,
+                placement.rotation_deg, at.x, at.y, std::move(outline)});
+        }
+    }
     result.validation_duration_ms = std::chrono::duration<double, std::milli>(
         std::chrono::steady_clock::now() - start).count();
     return result;

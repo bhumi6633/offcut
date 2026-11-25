@@ -13,6 +13,7 @@ struct SearchBudget {
 struct StrategyResult {
     Layout layout;
     LayoutValidation validation;
+    std::optional<LayoutValidation> rejected_validation;
     std::size_t candidate_evaluations = 0;
     double internal_validation_duration_ms = 0;
     bool search_complete = true;

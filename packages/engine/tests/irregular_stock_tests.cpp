@@ -144,3 +144,49 @@ TEST_CASE("Fixed placements preserve validity under winding and source translati
         }
     }
 }
+
+TEST_CASE("Validation diagnostics retain canonical affected instances and bounded evidence") {
+    NestingRequest request{{100, 100}, 2, 3, {{"part", rect(10, 10), 2, true}}};
+    Layout layout{{{"part", "part:1", 90, 1, 2, {{11,2},{11,12},{1,12},{1,2}}},
+                   {"part", "part:2", 0, 12, 2, rect(10, 10, 12, 2)}}, {}};
+    const auto checked = validate_layout(request, layout);
+    REQUIRE(checked.violations.size() == 2);
+    CHECK(checked.violations[0].code == "edge_margin_violation");
+    CHECK(checked.violations[0].instance_ids == std::vector<std::string>{"part:1"});
+    CHECK(checked.violations[0].required_mm == 2);
+    CHECK(checked.violations[0].measured_mm == 1);
+    CHECK(checked.violations[1].code == "part_spacing_violation");
+    CHECK(checked.violations[1].instance_ids == std::vector<std::string>{"part:1", "part:2"});
+    CHECK(checked.violations[1].required_mm == 3);
+    CHECK_FALSE(checked.violations[1].measured_mm.has_value());
+
+    layout.placements[0].outline_mm[0] = {-1, -1};
+    const auto corrupt = validate_layout(request, layout);
+    CHECK(has(corrupt, "outline_mismatch"));
+    REQUIRE(corrupt.diagnostic_placements.size() == 2);
+    CHECK(corrupt.diagnostic_placements[0].outline_mm.front() == Point{11, 2});
+    request.parts[0].allow_rotation = false;
+    CHECK(has(validate_layout(request, layout), "forbidden_rotation"));
+    layout.placements[1].part_id = "unknown";
+    layout.placements[1].instance_id = "part:1";
+    const auto broken = validate_layout(request, layout);
+    CHECK(has(broken, "duplicate_instance_id"));
+    CHECK(has(broken, "unknown_part_id"));
+    REQUIRE(broken.violations.back().code == "count_mismatch");
+    CHECK(broken.violations.back().instance_ids == std::vector<std::string>{"part:2"});
+
+    layout.placements[1].part_id = "part";
+    layout.placements[1].instance_id = "part:99";
+    CHECK(has(validate_layout(request, layout), "invalid_instance_id"));
+
+    request.parts[0].quantity = 40;
+    layout.placements.clear();
+    for (int i = 1; i <= 40; ++i) {
+        layout.placements.push_back({"part", "part:" + std::to_string(i), 0, 3, 3, rect(10, 10, 3, 3)});
+    }
+    const auto crowded = validate_layout(request, layout);
+    REQUIRE(crowded.violations.size() == 64);
+    CHECK(crowded.violations_truncated);
+    CHECK(crowded.diagnostic_placements.size() == 32);
+    CHECK(crowded.preview_truncated);
+}
