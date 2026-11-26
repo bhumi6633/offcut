@@ -66,3 +66,5 @@ body[data-remnant-review] [data-page-panels="register"]{display:block}
 .stock-comparison-result{display:flex;flex-direction:column;gap:.25rem;padding:.5rem;background:#23272a;border-radius:.25rem;overflow-wrap:anywhere}
 .stock-comparison-result a,.stock-comparison-result button{align-self:flex-start}
 .stock-comparison-thumbnail{width:8rem;height:4rem}
+label:has(> #background-job){min-width:0;max-width:100%}
+#background-job{max-width:100%}

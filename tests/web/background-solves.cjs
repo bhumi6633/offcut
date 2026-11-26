@@ -35,7 +35,7 @@ async function runWorker(operation) {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     const seed = await page.request.post(origin + '/api/jobs', { data: {
-      name: 'Background browser ' + randomUUID(), grade: 'S235', thickness_mm: '1.250',
+      name: 'Background browser ' + randomUUID() + ' ' + 'W'.repeat(60), grade: 'S235', thickness_mm: '1.250',
       sheet: { width_mm: 100, height_mm: 60 }, part_spacing_mm: 0, edge_margin_mm: 0,
       parts: [{ part_id: 'panel', filename: 'rectangle.dxf', quantity: 1, allowed_rotations: [0],
         outline_mm: [[0,0],[100,0],[100,60],[0,60]] }],
@@ -44,8 +44,15 @@ async function runWorker(operation) {
     const job = await seed.json();
     const settings = origin + '/solver-settings.html?job=' + job.id;
     const endpoint = '**/api/jobs/' + job.id + '/solve-operations';
+    await page.setViewportSize({ width: 390, height: 850 });
     await page.goto(settings);
     await page.locator('#background-job').selectOption(job.id);
+    const widths = await page.evaluate(() => ({
+      viewport: innerWidth,
+      content: document.documentElement.scrollWidth,
+    }));
+    assert.ok(widths.content <= widths.viewport, 'Saved-job picker overflowed the narrow viewport');
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.getByLabel('Strategy').selectOption('baseline');
     let operation;
     let idempotencyKey;
