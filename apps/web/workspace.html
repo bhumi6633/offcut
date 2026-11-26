@@ -246,6 +246,21 @@
     </select></label>
     <button class="planning-action" id="job-solve" type="button">Solve saved job</button>
     <a class="text-secondary" href="solver-settings.html">Solve in background</a>
+    <button id="stock-comparison-open" class="planning-action self-start" type="button">Compare stock</button>
+    <section id="stock-comparison-panel" class="flex flex-col gap-space-xs" hidden aria-label="Stock comparison">
+      <p>Choose up to five compatible pieces. Only selected stock is evaluated. Comparison leaves inventory available.</p>
+      <div id="stock-comparison-choices"></div>
+      <p id="stock-comparison-count"></p>
+      <div class="flex flex-wrap gap-space-xs">
+        <button id="stock-comparison-previous" class="planning-action" type="button">Previous stock page</button>
+        <button id="stock-comparison-next" class="planning-action" type="button">Next stock page</button>
+        <button id="stock-comparison-submit" class="planning-action" type="button">Evaluate selected stock</button>
+        <button id="stock-comparison-cancel" class="planning-action" type="button" hidden>Cancel comparison</button>
+      </div>
+      <p id="stock-comparison-status" role="status"></p>
+      <p>Complete layouts rank by smaller stock area. Partial layouts rank by placed area, then count. Ties use stock code and ID.</p>
+      <div id="stock-comparison-results" class="flex flex-col gap-space-xs"></div>
+    </section>
     <label>Saved run <select class="planning-field w-full" id="job-run-list" aria-label="Saved run"><option value="">Choose run</option></select></label>
     <button class="planning-action" id="job-run-open" type="button">Open saved run</button>
     <label id="job-run-strategy-field" hidden>Recorded strategy <select class="planning-field w-full" id="job-run-strategy">

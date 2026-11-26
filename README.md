@@ -128,6 +128,10 @@ For a containerized worker, configure `OFFCUT_CONTAINER_DATABASE_URL` and follow
 
 Save a job, then open **Solve in background** from the workspace or use **Solver settings**. Choose a saved job revision and submit. **Convergence & workers** shows actual operation state, elapsed time, available work counters, cancellation, and a read-only link to validated results. Navigating away leaves work running. An interrupted submission must be retried with its original key. [Operation states, deadlines and recovery](docs/background-solves.md)
 
+## Compare stock for a saved job
+
+Use **Compare stock** in the workspace to evaluate up to five compatible available sheets or remnants. Inspect the ranked saved layouts, choose a result for the draft, and save explicitly. The comparison is advisory and leaves inventory unchanged. [Eligibility, ranking, and revision checks](docs/background-solves.md#compare-stock-for-a-saved-job)
+
 ## Download a saved layout
 
 Open a saved run, select its recorded strategy if it contains a comparison, and choose **Layout exports**. Available formats are DXF geometry, SVG preview, JSON audit, and CSV placement manifest. Historical layouts retain their original stock and placement geometry. [Export contract, commands, and sample artifacts](docs/layout-exports.md)

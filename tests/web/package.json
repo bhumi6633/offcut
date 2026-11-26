@@ -7,7 +7,8 @@
     "test:stock": "node stock.cjs",
     "test": "node check.cjs && node nesting.cjs && node comparison.cjs",
     "test:exports": "node exports.cjs",
-    "test:diagnostics": "node placement-diagnostics.cjs"
+    "test:diagnostics": "node placement-diagnostics.cjs",
+    "test:stock-comparison": "node stock-comparison.cjs"
   },
   "devDependencies": {
     "playwright": "1.65.1"

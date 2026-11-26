@@ -61,3 +61,8 @@ body[data-remnant-review] [data-page-panels="register"]{display:block}
 #placement-diagnostics[hidden],#placement-issue-field[hidden],#placement-diagnostics-canvas[hidden]{display:none}
 #placement-diagnostics-canvas .placement-issue-highlight{stroke:#ff865e;stroke-width:3;stroke-dasharray:6 3;fill:#503024}
 #placement-diagnostics-canvas .remnant-occupied:not(.placement-issue-highlight){fill:#273d43;stroke:#778087}
+#stock-comparison-panel[hidden]{display:none}
+.stock-comparison-choice{display:flex;align-items:center;gap:.5rem;padding:.25rem 0;overflow-wrap:anywhere}
+.stock-comparison-result{display:flex;flex-direction:column;gap:.25rem;padding:.5rem;background:#23272a;border-radius:.25rem;overflow-wrap:anywhere}
+.stock-comparison-result a,.stock-comparison-result button{align-self:flex-start}
+.stock-comparison-thumbnail{width:8rem;height:4rem}

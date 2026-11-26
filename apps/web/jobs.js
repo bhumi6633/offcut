@@ -1,3 +1,4 @@
+import { createStockComparison } from "./stock-comparison.js";
 import { apiJSON } from "./planning-api.js";
 import { makeNestingRequest } from "./nesting-state.js";
 
@@ -42,6 +43,20 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
   let stockRows = [];
   let stockRequest = null;
   let stockLink = new URLSearchParams(location.search).get("stock");
+
+  const comparison = byId("stock-comparison-panel") ? createStockComparison(
+    () => ({ id: info.id, revision: info.revision, clean: !busy && !dirty() && getParts().length > 0 }),
+    (item, operation) => {
+      if (busy || dirty()) return false;
+      stockRequest?.abort();
+      stockRequest = null;
+      stockRows = [item, ...stockRows.filter((row) => row.id !== item.id)];
+      info.comparisonStock = { id: item.id, operation };
+      displayStock(item.id);
+      nesting.setStock(item, { draftChange: true });
+      return true;
+    },
+  ) : null;
 
   function fields() {
     return {
@@ -100,6 +115,7 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
     if (irregular) mode.value = "comparison";
     byId("nesting-form").elements.width.readOnly = Boolean(stock.value);
     byId("nesting-form").elements.height.readOnly = Boolean(stock.value);
+    comparison?.update();
   }
 
   function displayStock(selected) {
@@ -226,8 +242,11 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
     const before = JSON.stringify(draft);
     const id = copy ? null : info.id;
     await perform(async () => {
+      const selection = info.comparisonStock;
+      const update = { ...draft, revision: info.revision };
+      if (selection?.id === draft.stock_id) update.stock_comparison_operation_id = selection.operation;
       const job = await apiJSON(id ? "/api/jobs/" + id : "/api/jobs", {
-        method: id ? "PUT" : "POST", data: id ? { ...draft, revision: info.revision } : draft,
+        method: id ? "PUT" : "POST", data: id ? update : draft,
       });
       // Geometry metrics are unchanged by canonical ordering and normalization.
       const currentParts = new Map(getParts().map((part, index) => [part.part_id ?? "part-" + (index + 1), part]));
@@ -262,6 +281,7 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
   form.addEventListener("submit", (event) => { event.preventDefault(); saveJob(); });
   form.addEventListener("input", (event) => {
     if (event.target.name === "grade" || event.target.name === "thickness_mm") {
+      delete info.comparisonStock;
       stockRequest?.abort();
       stockRequest = null;
       stockRows = [];
@@ -272,6 +292,7 @@ export function createJobs({ getParts, nesting, replaceDraft }) {
     nesting.changed();
   });
   stock.addEventListener("change", () => {
+    if (info.comparisonStock?.id !== stock.value) delete info.comparisonStock;
     const selected = stockRows.find((item) => item.id === stock.value);
     nesting.setStock(selected ?? null, { draftChange: true });
   });
