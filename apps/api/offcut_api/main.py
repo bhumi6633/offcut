@@ -13,6 +13,7 @@ from . import completions
 from .remnants import router as remnants_router
 from .runs import router as runs_router
 from .stock import router as stock_router
+from .stock_comparisons import router as stock_comparisons_router
 from .exports import router as exports_router
 from .errors import ValidationError, ValidationIssue
 from .inspection import Inspection, PolygonVertices
@@ -34,6 +35,7 @@ app = FastAPI(title="Offcut API", version="0.1.0")
 app.include_router(parts_router)
 app.include_router(nesting_router)
 app.include_router(stock_router)
+app.include_router(stock_comparisons_router)
 app.include_router(jobs_router)
 app.include_router(runs_router)
 app.include_router(remnants_router)
@@ -63,7 +65,7 @@ def health() -> Health:
 def ready() -> Health:
     with transaction() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one_or_none()
-        if revision != "0009_placement_diagnostics":
+        if revision != "0010_stock_comparisons":
             raise unavailable()
     return Health()
 

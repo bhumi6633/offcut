@@ -94,6 +94,28 @@ def get_public(connection, operation_id):
     return public_operation(require_row(row, "Solve operation"))
 
 
+def enqueue_solve(connection, snapshot, fingerprint, mode, key, digest, *, comparison_id=None):
+    payload = canonical_json(snapshot)
+    if len(payload) > MAX_INPUT_BYTES:
+        raise PersistenceError(413, "snapshot_too_large", "The submitted solve inputs exceed the queue limit.")
+    stock = snapshot["stock"]
+    operation_id = uuid4()
+    connection.execute(text("""
+        INSERT INTO solve_operations (id, job_id, job_revision, stock_id, stock_revision, mode,
+            snapshot, input_fingerprint, idempotency_key, request_fingerprint, max_attempts,
+            execution_budget_ms, queue_deadline, stock_comparison_id)
+        VALUES (:id, :job, :revision, :stock, :stock_revision, :mode, CAST(:snapshot AS jsonb),
+            :fingerprint, :key, :digest, :attempts, :execution,
+            clock_timestamp() + (:queue * interval '1 second'), :comparison)
+    """), {
+        "id": operation_id, "job": UUID(snapshot["job"]["id"]), "revision": snapshot["job"]["revision"],
+        "stock": UUID(stock["id"]) if stock else None, "stock_revision": stock["revision"] if stock else None,
+        "mode": mode, "snapshot": payload, "fingerprint": fingerprint, "key": key,
+        "digest": digest, "attempts": MAX_ATTEMPTS, "execution": EXECUTION_MS, "queue": QUEUE_SECONDS, "comparison": comparison_id,
+    })
+    return operation_id
+
+
 @router.post("/jobs/{job_id}/solve-operations", status_code=202, response_model=Operation)
 def submit(job_id: UUID, data: Submission, response: Response):
     semantic = {"job_id": str(job_id), "revision": data.revision, "mode": data.mode}
@@ -112,24 +134,7 @@ def submit(job_id: UUID, data: Submission, response: Response):
             operation_id = existing["id"]
         else:
             _, _, snapshot, fingerprint = capture_inputs(connection, job_id, data)
-            payload = canonical_json(snapshot)
-            if len(payload) > MAX_INPUT_BYTES:
-                raise PersistenceError(413, "snapshot_too_large", "The submitted solve inputs exceed the queue limit.")
-            stock = snapshot["stock"]
-            operation_id = uuid4()
-            connection.execute(text("""
-                INSERT INTO solve_operations (id, job_id, job_revision, stock_id, stock_revision, mode,
-                    snapshot, input_fingerprint, idempotency_key, request_fingerprint, max_attempts,
-                    execution_budget_ms, queue_deadline)
-                VALUES (:id, :job, :revision, :stock, :stock_revision, :mode, CAST(:snapshot AS jsonb),
-                    :fingerprint, :key, :digest, :attempts, :execution,
-                    clock_timestamp() + (:queue * interval '1 second'))
-            """), {
-                "id": operation_id, "job": job_id, "revision": data.revision,
-                "stock": UUID(stock["id"]) if stock else None, "stock_revision": stock["revision"] if stock else None,
-                "mode": data.mode, "snapshot": payload, "fingerprint": fingerprint, "key": data.idempotency_key,
-                "digest": digest, "attempts": MAX_ATTEMPTS, "execution": EXECUTION_MS, "queue": QUEUE_SECONDS,
-            })
+            operation_id = enqueue_solve(connection, snapshot, fingerprint, data.mode, data.idempotency_key, digest)
         result = get_public(connection, operation_id)
     response.headers["Location"] = result.status_url
     return result
@@ -160,16 +165,20 @@ def list_operations(job_id: UUID, limit: PageSize = 25, offset: Offset = 0):
         return [public_operation(row) for row in rows]
 
 
+def cancel_pending(connection, operation_id, *, job_id=None):
+    scope = "id=:id" if job_id is None else "stock_comparison_id=:id AND job_id=:job"
+    connection.execute(text("""
+        UPDATE solve_operations SET cancel_requested=true,
+            status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END,
+            finished_at=CASE WHEN status='queued' THEN clock_timestamp() ELSE finished_at END
+        WHERE status IN ('queued','running') AND """ + scope), {"id": operation_id, "job": job_id})
+
+
 @router.post("/solve-operations/{operation_id}/cancel", response_model=Operation)
 def cancel(operation_id: UUID):
     with transaction() as connection:
         require_row(connection.execute(text("""
             SELECT status FROM solve_operations WHERE id=:id FOR UPDATE
         """), {"id": operation_id}).mappings().one_or_none(), "Solve operation")
-        connection.execute(text("""
-            UPDATE solve_operations SET cancel_requested=true,
-                status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END,
-                finished_at=CASE WHEN status='queued' THEN clock_timestamp() ELSE finished_at END
-            WHERE id=:id AND status IN ('queued','running')
-        """), {"id": operation_id})
+        cancel_pending(connection, operation_id)
         return get_public(connection, operation_id)

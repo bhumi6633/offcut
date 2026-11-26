@@ -56,6 +56,7 @@ class JobDraft(MaterialInput):
 
 class JobUpdate(JobDraft):
     revision: Revision
+    stock_comparison_operation_id: UUID | None = None
 
 
 class JobSummary(BaseModel):
@@ -117,6 +118,26 @@ def compatible_stock(connection, stock_id, material, *, lock=False):
 job_select = "SELECT jobs.*, materials.grade, materials.thickness_mm FROM jobs JOIN materials ON jobs.material_id=materials.id"
 
 
+def require_comparison_stock(connection, job_id, revision, material, operation_id):
+    operation = require_row(connection.execute(text("""
+        SELECT o.job_revision, o.stock_id, o.stock_revision, r.stale_at_creation,
+            COALESCE(r.result->'metrics'->>'placed_count',
+                     r.result->'shelf'->'metrics'->>'placed_count',
+                     '0')::integer AS shelf_or_placed,
+            COALESCE(r.result->'contour'->'metrics'->>'placed_count', '0')::integer AS contour_placed
+        FROM solve_operations o JOIN saved_runs r ON r.id=o.result_run_id
+        WHERE o.id=:id AND o.job_id=:job AND o.stock_comparison_id IS NOT NULL
+          AND o.status='succeeded'
+    """), {"id": operation_id, "job": job_id}).mappings().one_or_none(), "Evaluated stock result")
+    stock = compatible_stock(connection, operation["stock_id"], material, lock=True)
+    if (operation["job_revision"] != revision or operation["stale_at_creation"] or
+            operation["stock_revision"] != stock["revision"]):
+        raise PersistenceError(409, "stale_comparison", "The job or stock changed. Run a new comparison.")
+    if not (operation["shelf_or_placed"] or operation["contour_placed"]):
+        raise PersistenceError(409, "no_placement", "This candidate has no placed instances.")
+    return stock
+
+
 def read_job_row(connection, job_id: UUID, *, lock=False):
     sql = job_select + " WHERE jobs.id=:id" + (" FOR UPDATE OF jobs" if lock else "")
     return require_row(connection.execute(text(sql), {"id": job_id}).mappings().one_or_none(), "Job")
@@ -147,7 +168,7 @@ def read_job(connection, job_id: UUID, *, lock=False) -> Job:
     })
 
 
-def write_job(data: JobDraft, job_id=None, revision=None):
+def write_job(data: JobDraft, job_id=None, revision=None, comparison_operation=None):
     if data.parts:
         # Validate aggregate limits before the quadratic per-polygon checks.
         try:
@@ -167,7 +188,12 @@ def write_job(data: JobDraft, job_id=None, revision=None):
     with transaction() as connection:
         if job_id is not None:
             require_revision(read_job_row(connection, job_id, lock=True), revision)
-        stock = compatible_stock(connection, data.stock_id, data, lock=True)
+        if comparison_operation is not None:
+            stock = require_comparison_stock(connection, job_id, revision, data, comparison_operation)
+            if stock["id"] != data.stock_id:
+                raise PersistenceError(409, "stale_comparison", "The selected stock differs from the evaluated stock.")
+        else:
+            stock = compatible_stock(connection, data.stock_id, data, lock=True)
         effective = data.sheet if stock is None else Sheet(width_mm=stock["width_mm"], height_mm=stock["height_mm"])
         if (2 * data.edge_margin_mm >= min(effective.width_mm, effective.height_mm)
                 or effective.width_mm * effective.height_mm == 0):
@@ -231,4 +257,4 @@ def get_job(job_id: UUID):
 
 @router.put("/{job_id}", response_model=Job)
 def update_job(job_id: UUID, data: JobUpdate):
-    return write_job(data, job_id, data.revision)
+    return write_job(data, job_id, data.revision, data.stock_comparison_operation_id)

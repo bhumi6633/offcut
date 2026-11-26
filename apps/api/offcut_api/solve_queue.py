@@ -70,11 +70,16 @@ def claim(owner, lease_seconds=DEFAULT_LEASE_SECONDS, operation_id=None):
     with transaction() as connection:
         row = connection.execute(text("""
             WITH eligible AS (
-                SELECT id FROM solve_operations WHERE status='queued' AND NOT cancel_requested
+                SELECT id FROM solve_operations AS candidate WHERE status='queued' AND NOT cancel_requested
                     AND attempt_count < max_attempts
                     AND available_at<=clock_timestamp()
                     AND COALESCE(execution_deadline,queue_deadline)>clock_timestamp()
                     AND (CAST(:focus AS uuid) IS NULL OR id=:focus)
+                    AND (candidate.stock_comparison_id IS NULL OR NOT EXISTS (
+                        SELECT 1 FROM solve_operations AS prior
+                        WHERE prior.stock_comparison_id=candidate.stock_comparison_id
+                          AND prior.stock_id<candidate.stock_id AND prior.status IN ('queued','running')
+                    ))
                 ORDER BY available_at, created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED
             )
             UPDATE solve_operations o SET status='running', attempt_count=attempt_count+1,
@@ -118,7 +123,7 @@ def finish(lease, *, payload=None, failure=None, retry=False, diagnostics=None):
                 transition(connection, row["id"], "timed_out", "execution_deadline", row["attempt_count"], token=row["lease_token"])
             elif payload is not None:
                 saved = persist_run(connection, row["snapshot"], row["input_fingerprint"], row["mode"],
-                                    payload, operation_id=row["id"])
+                                    payload, operation_id=row["id"], attach=row["stock_comparison_id"] is None)
                 # It is possible for stock/job row contention to outlast the
                 # lease. Roll back the run and current attachment in that case.
                 updated = connection.execute(text("""
