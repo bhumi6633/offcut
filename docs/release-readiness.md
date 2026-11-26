@@ -110,3 +110,39 @@ apps/api/.venv/bin/python tests/e2e/two_job_demo.py --port 8011 --verify "$demo_
 ```
 
 The local demo recommendation and the manufacturing and geometry limits above still apply. The milestone 10 benchmark artifacts remain the measured evidence for solver behavior.
+
+## Milestone 16 integrated acceptance
+
+**Ready for a guided local demo with named limits.** The current workflow passed in Chrome on the host and against the isolated Compose stack. Hosted CI for the updated revision remains unverified. Offcut remains a local planning tool. Physical confirmation is a separate inventory action, and its exports are planning artifacts.
+
+| Milestone | Status and evidence |
+| --- | --- |
+| 12 · First-time demo | **Implemented and verified.** `e01f610` added the [walkthrough](demo-walkthrough.md), repository-owned synthetic DXFs and the [browser driver](../tests/web/demo-walkthrough.cjs). The original walkthrough and the integrated mode both passed with a real worker. |
+| 13 · Native bottleneck | **Implemented and verified for the recorded revisions.** `965ca9c` retained the search-only rectangle overlap shortcut. The [raw archive](../benchmarks/rectangle-overlap/raw-results.json.gz) and [report](../benchmarks/rectangle-overlap/README.md) record clean baseline `e01f610` and optimized `965ca9c`, matching fixtures and limits, and validation for all 3,776 applicable paired-suite and follow-up rows. All 960 fixed-work trial pairs matched except timing. The 2 ms wall-clock comparison is separate and includes a lower-result outlier. No benchmark rerun was needed. |
+| 14 · Placement diagnostics | **Implemented and verified.** `dd6c191`, `61a7298`, and `c97e69d` deliver bounded native evidence through the [worker validation path](../apps/api/offcut_api/worker_validation.py) to the [diagnostics panel](../apps/web/placement-diagnostics.js). The API and Chrome tests verified rejection without a saved result, persisted canonical IDs, keyboard selection, and correct highlighting after reload. |
+| 15 · Saved-job stock comparison | **Implemented and verified.** `138bbef` and `553bebe` group existing queued solves and add explicit selection in the workspace. The [API tests](../apps/api/tests/test_stock_comparisons.py) cover ranking, edited jobs and changed or consumed stock, cancellation, idempotent retries, candidate failure, and preserved inventory. Chrome also verified inspection, draft selection, and explicit save. |
+
+### Integrated scenario
+
+Chrome registered 100 × 140 mm and 100 × 150 mm synthetic sheets. It imported both interlocking DXFs, saved the first job, submitted the comparison, reloaded, and opened the recommended layout. Both candidates placed 2 of 2 parts. The smaller sheet ranked first at 71.43% utilization versus 66.67%. Selecting and saving it preceded a normal background solve and review of the 4,000 mm² nominal remainder.
+
+The browser completed an explicitly simulated physical confirmation. The parent became consumed and the child remained available with the correct lineage. Reopening and exporting the original comparison showed the historical result and the consumed status, with its original job revision, stock geometry, placements, and fingerprint intact.
+
+In a fresh browser context, the second job loaded the retained piece and imported the 100 × 40 mm sample part. The comparison recommended the remnant at 100% utilization over the 100 × 150 mm sheet at 26.67%. The browser selected and saved it, submitted a background solve, reloaded solve operations, and reopened the result. It downloaded DXF, SVG, JSON, and CSV. Parsers cross-checked stock and part coordinates in DXF and SVG and manifest IDs and area in CSV against the JSON audit.
+
+### Evidence by environment
+
+| Check | Outcome |
+| --- | --- |
+| Native and API | **Passed.** CTest passed, and all 144 tests passed against isolated PostgreSQL 14.18. Native solver code was unchanged. |
+| Browser | **Passed after a fix.** A long synthetic saved-job name made the Solver settings picker 1,688 px wide at a 390 px viewport. `2cea33c` bounds the existing control and adds a long-name regression. The integrated and original walkthroughs, stock comparison, background, diagnostics, persistence, export and core Chrome checks passed. |
+| Worker and persistence | **Passed.** The existing bounded API demo passed, including API restart, saved-run reload, lineage, and exports. Existing integration tests covered lease and cancellation behavior, idempotency, stale choices, and invalid-output rejection. |
+| Container execution | **Passed.** A clean arm64 image build of `2cea33ce60676cd87047ce18508d885f58f8db1f` used Docker Engine 29.9.3, Compose v5.7.0 and PostgreSQL 16.9. The explicit migration, readiness check, bounded API demo, full stack restart and recheck, and integrated Chrome scenario passed. Application image `sha256:c562a384f54131105ad1456858e616d646048e6e25a5c78a332c6c1814e3f468`. The isolated stack stopped cleanly and retained volume `offcut-m16-1795668406_offcut_postgres`. [Compose commands](container-demo.md) |
+| Hosted CI | **Unverified for the fixed revision.** The previous hosted run at `6937826` passed native, API, sanitizer, and Compose checks, then failed the Solver settings overflow assertion. The local reproduction and fix close that defect in local checks. [Previous hosted run](https://github.com/bhumi6633/offcut/actions/runs/44460377434) |
+| Performance | **Reviewed existing evidence.** No new timing claims. The recorded comparison used one machine and synthetic workloads. |
+
+Run the integrated browser scenario against an isolated API and real worker from the repository root. Omit `OFFCUT_DEMO_COMPARE_STOCK` to run the original walkthrough.
+
+```sh
+OFFCUT_URL=http://127.0.0.1:8000 OFFCUT_DEMO_COMPARE_STOCK=1 node tests/web/demo-walkthrough.cjs
+```

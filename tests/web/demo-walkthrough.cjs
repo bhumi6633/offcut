@@ -2,9 +2,12 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { mkdir, readFile } = require('node:fs/promises');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
 const path = require('node:path');
 
 const origin = process.env.OFFCUT_URL || 'http://127.0.0.1:8000';
+const acceptance = process.env.OFFCUT_DEMO_COMPARE_STOCK === '1';
 const fixture = (file) => path.join(__dirname, '../../fixtures/dxf', file + '.dxf');
 
 async function upload(page, file, status) {
@@ -24,20 +27,103 @@ async function checkInputs(page, files) {
   assert.equal(await page.getByLabel('Part spacing (mm)').inputValue(), '0');
 }
 
-async function solve(page, job) {
+async function solve(page, job, revision) {
   await page.getByRole('link', { name: 'Solve in background' }).click();
-  await page.locator('#background-submit').getByLabel('Saved job').selectOption({ label: job + ' · rev 1' });
-  await page.getByText('No background solves for this job.').waitFor();
+  await page.locator('#background-submit').getByLabel('Saved job').selectOption({ label: job + ' · rev ' + revision });
   await page.getByLabel('Strategy').selectOption('comparison');
+  const accepted = page.waitForResponse((response) => response.request().method() === 'POST' &&
+    response.url().endsWith('/solve-operations') && response.status() === 202);
   await page.getByRole('button', { name: 'Submit background solve' }).click();
-  const card = page.locator('#background-list article').filter({
-    has: page.getByRole('heading', { name: 'Validated result saved' }),
-  });
+  const { id } = await (await accepted).json();
+  const card = page.locator('#background-list article[data-operation="' + id + '"]');
   await card.getByRole('link', { name: 'View result' }).waitFor({ timeout: 30000 });
   await page.getByRole('link', { name: 'View solve operations' }).click();
   await page.reload();
   await card.getByRole('link', { name: 'View result' }).click();
   await page.locator('#nesting-inspector-summary').getByText(/Validated · Saved run/).waitFor();
+}
+
+async function registerSheet(page, code, grade, thickness, location, height) {
+  const sheet = page.locator('#sheet-form');
+  for (const [label, value] of [
+    ['Stock code', code], ['Material grade', grade], ['Thickness (mm)', thickness],
+    ['Width (mm)', '100'], ['Height (mm)', height], ['Location', location],
+  ]) await sheet.getByLabel(label, { exact: true }).fill(value);
+  await sheet.getByRole('button', { name: 'Save sheet' }).click();
+  await page.getByText('Saved ' + code + '.', { exact: true }).waitFor();
+}
+
+async function downloadLayout(page, format) {
+  await page.getByLabel('Format', { exact: true }).selectOption(format);
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download', exact: true }).click();
+  const download = await pending;
+  assert.ok(download.suggestedFilename().endsWith('.' + format));
+  return download.path();
+}
+
+async function compareAndChoose(page, stockCode, alternative, expectedPlaced, expectedUtilization, alternativeUtilization) {
+  const open = page.getByRole('button', { name: 'Compare stock', exact: true });
+  await open.click();
+  for (const code of [stockCode, alternative]) await page.getByRole('checkbox', { name: new RegExp(code) }).check();
+  await page.getByRole('button', { name: 'Evaluate selected stock' }).click();
+  await page.getByText('Comparison submitted.').waitFor();
+  await page.reload();
+  await open.click();
+  const results = page.locator('#stock-comparison-results article');
+  const winner = results.first();
+  await winner.getByRole('heading', { name: stockCode, exact: true }).waitFor();
+  await winner.getByText('Recommended among evaluated stock').waitFor({ timeout: 30000 });
+  await winner.getByText(expectedPlaced + ' placed · ' + expectedUtilization + '% utilization').waitFor();
+  const runnerUp = results.nth(1);
+  await runnerUp.getByRole('heading', { name: alternative, exact: true }).waitFor();
+  await runnerUp.getByText(expectedPlaced + ' placed · ' + alternativeUtilization + '% utilization').waitFor();
+  assert.equal(await results.count(), 2);
+  await winner.getByRole('link', { name: 'Open layout' }).click();
+  await page.locator('#nesting-inspector-summary').getByText(new RegExp(expectedPlaced + ' placed')).waitFor();
+  const link = page.url();
+  const before = JSON.parse(await readFile(await downloadLayout(page, 'json'), 'utf8'));
+  await page.goBack();
+  await open.click();
+  await winner.getByRole('button', { name: 'Use ' + stockCode + ' in draft' }).click();
+  await page.getByText('Stock selected in the draft. Choose Save job to keep the change.').waitFor();
+  await page.getByRole('button', { name: 'Save job', exact: true }).click();
+  await page.getByText('Saved draft · revision 2', { exact: true }).waitFor();
+  return { link, before };
+}
+
+async function verifyDownloadedGeometry(files) {
+  const python = process.env.OFFCUT_TEST_PYTHON || path.join(__dirname, '../../apps/api/.venv/bin/python');
+  const script = `
+import csv, json, sys
+from xml.etree import ElementTree as ET
+import ezdxf
+
+dxf, svg, audit, csv_path = sys.argv[1:]
+with open(audit) as stream:
+    data = json.load(stream)
+sheet = data["stock"]["outline_mm"]
+placements = data["placements"]
+expected = [sheet, *(item["outline_mm"] for item in placements)]
+document = ezdxf.readfile(dxf)
+assert document.units == ezdxf.units.MM
+paths = document.modelspace().query("LWPOLYLINE")
+assert all(item.closed for item in paths)
+assert [item.dxf.layer for item in paths] == ["OFFCUT_STOCK", "OFFCUT_PARTS"]
+assert [[list(point) for point in item.get_points("xy")] for item in paths] == expected
+root = ET.parse(svg)
+polygons = root.findall(".//{http://www.w3.org/2000/svg}polygon")
+assert [[[float(coord) for coord in pair.split(",")] for pair in item.attrib["points"].split()]
+        for item in polygons] == expected
+with open(csv_path, newline="") as stream:
+    rows = list(csv.DictReader(stream))
+assert len(rows) == len(placements)
+for row, placement in zip(rows, placements):
+    assert row["run_id"] == data["run_id"] and row["stock_id"] == data["stock"]["id"]
+    assert row["instance_id"] == placement["instance_id"]
+    assert float(row["area_mm2"]) == placement["area_mm2"]
+`;
+  await promisify(execFile)(python, ['-c', script, ...files], { timeout: 10000 });
 }
 
 (async () => {
@@ -53,7 +139,8 @@ async function solve(page, job) {
     const second = tag + ' Reuse';
     const parent = tag + '-SHEET';
     const child = tag + '-REMNANT';
-    const grade = 'S235';
+    const alternative = tag + '-LARGER';
+    const grade = acceptance ? tag : 'S235';
     const thickness = '2.000';
     const shot = async (locator, name) => {
       if (screenshots) await locator.screenshot({ path: path.join(screenshots, name + '.png') });
@@ -65,13 +152,11 @@ async function solve(page, job) {
     await stockFilters.getByRole('button', { name: 'Filter sheets' }).click();
     await page.getByText('No saved sheets match these filters.').waitFor();
     await page.getByRole('link', { name: 'Register sheet' }).click();
-    const sheet = page.locator('#sheet-form');
-    for (const [label, value] of [
-      ['Stock code', parent], ['Material grade', grade], ['Thickness (mm)', thickness],
-      ['Width (mm)', '100'], ['Height (mm)', '140'], ['Location', tag],
-    ]) await sheet.getByLabel(label, { exact: true }).fill(value);
-    await sheet.getByRole('button', { name: 'Save sheet' }).click();
-    await page.getByText('Saved ' + parent + '.', { exact: true }).waitFor();
+    await registerSheet(page, parent, grade, thickness, tag, '140');
+    if (acceptance) {
+      await page.goto(origin + '/stock-register.html');
+      await registerSheet(page, alternative, grade, thickness, tag, '150');
+    }
 
     await page.goto(origin + '/');
     await page.getByRole('button', { name: 'About Offcut' }).click();
@@ -94,11 +179,14 @@ async function solve(page, job) {
     await page.getByLabel('Job name').fill(first);
     await page.getByLabel('Job material grade').fill(grade);
     await page.getByLabel('Job thickness (mm)').fill(thickness);
-    await page.getByRole('button', { name: 'Find compatible sheets' }).click();
-    await page.getByLabel('Compatible sheet').selectOption({ label: parent + ' · 100 × 140 mm' });
+    if (!acceptance) {
+      await page.getByRole('button', { name: 'Find compatible sheets' }).click();
+      await page.getByLabel('Compatible sheet').selectOption({ label: parent + ' · 100 × 140 mm' });
+    }
     await page.getByRole('button', { name: 'Save job', exact: true }).click();
     await page.getByText('Saved ' + first + '.', { exact: true }).waitFor();
-    await solve(page, first);
+    const comparison = acceptance ? await compareAndChoose(page, parent, alternative, '2/2', '71.43', '66.67') : null;
+    await solve(page, first, acceptance ? 2 : 1);
     await page.locator('#nesting-inspector-summary').getByText(/Contour.*71\.428/).waitFor();
     const savedRun = new URL(page.url()).searchParams.get('run');
     await page.goto(origin + '/workspace.html');
@@ -132,6 +220,14 @@ async function solve(page, job) {
     await lineage.getByText(parent + ' · consumed').waitFor();
     await lineage.getByText(child + ' · available').waitFor();
     await shot(page.locator('#stock-lineage-panel'), 'stock-lineage');
+    if (comparison) {
+      await page.goto(comparison.link);
+      await page.locator('#layout-export-run').getByText(/Historical/).waitFor();
+      const historical = JSON.parse(await readFile(await downloadLayout(page, 'json'), 'utf8'));
+      assert.equal(historical.context.current_stock.status, 'consumed');
+      for (const key of ['stock', 'placements', 'job_name', 'job_revision', 'input_fingerprint'])
+        assert.deepEqual(historical[key], comparison.before[key]);
+    }
 
     // A fresh browser context starts the second job with an empty upload queue.
     const reuse = await browser.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
@@ -147,19 +243,17 @@ async function solve(page, job) {
     await reuse.getByLabel('Job name').fill(second);
     await reuse.getByRole('button', { name: 'Save job', exact: true }).click();
     await reuse.getByText('Saved ' + second + '.', { exact: true }).waitFor();
-    await solve(reuse, second);
+    if (acceptance) await compareAndChoose(reuse, child, alternative, '1/1', '100', '26.67');
+    await solve(reuse, second, acceptance ? 2 : 1);
     await reuse.locator('#nesting-inspector-summary').getByText(/Contour on remnant.*100%/).waitFor();
     await reuse.reload();
     await reuse.locator('#nesting-inspector-summary').getByText(/Contour on remnant.*100%/).waitFor();
 
-    const formats = reuse.getByLabel('Format', { exact: true });
+    const files = [];
     for (const format of ['dxf', 'svg', 'json', 'csv']) {
-      await formats.selectOption(format);
-      const pending = reuse.waitForEvent('download');
-      await reuse.getByRole('button', { name: 'Download', exact: true }).click();
-      const download = await pending;
-      assert.ok(download.suggestedFilename().endsWith('.' + format));
-      const bytes = await readFile(await download.path(), 'utf8');
+      const file = await downloadLayout(reuse, format);
+      files.push(file);
+      const bytes = await readFile(file, 'utf8');
       if (format === 'dxf') assert.match(bytes, /LWPOLYLINE/);
       if (format === 'svg') assert.match(bytes, /<svg[\s>]/);
       if (format === 'csv') assert.match(bytes, /run_id,stock_id,part_id/);
@@ -170,6 +264,7 @@ async function solve(page, job) {
         assert.equal(audit.metrics.sheet_area_mm2, 4000);
       }
     }
+    if (acceptance) await verifyDownloadedGeometry(files);
     assert.deepEqual(errors, []);
     console.log('PASS browser-only synthetic walkthrough, real background jobs, remnant reuse, reload, and four downloads');
   } finally {
