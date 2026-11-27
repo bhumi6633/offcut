@@ -32,6 +32,8 @@ const upload = (name) => path.join(root, 'fixtures/dxf', name + '.dxf');
     await page.getByRole('link', { name: /Import DXF Part Files/ }).click();
     console.log('Opened workspace from homepage');
     assert.match(page.url(), /workspace\.html/);
+    await page.getByText('NO IMPORTED PARTS').waitFor();
+    await page.getByRole('button', { name: 'View sample', exact: true }).click();
     await page.getByText('DEMO QUEUE (4 ENTRIES)').waitFor();
     const choose = page.waitForEvent('filechooser');
     await page.getByRole('button', { name: /Import Profile/ }).click();

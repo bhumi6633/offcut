@@ -1,3 +1,4 @@
+import { installCanvasView } from "./canvas-view.js";
 import { setupLayoutExport } from "./layout-export.js";
 import { setUpRemnantInspector } from "./remnant-inspector.js";
 import { createJobs } from "./jobs.js";
@@ -15,6 +16,15 @@ const preview = byId("dxf-preview");
 const inspector = byId("dxf-inspector");
 const demos = document.querySelectorAll("[data-dxf-demo]");
 const outline = byId("dxf-outline");
+const empty = byId("workbench-empty");
+const onWorkspace = Boolean(empty);
+if (!onWorkspace) {
+  inspector.before(preview, byId("nesting-preview"));
+}
+const setViewBounds = installCanvasView(outline, onWorkspace ? () => {
+  nesting.clearBed();
+  byId("workbench-empty-heading").focus();
+} : null);
 const formatter = new Intl.NumberFormat("en", { maximumSignificantDigits: 9 });
 
 let state = readImportedState();
@@ -49,6 +59,8 @@ function selectPart(index) {
   uploadButton.removeAttribute("aria-busy");
   unitsForm.hidden = true;
   nesting.showPart();
+  if (index !== null) nesting.revealBed();
+  state.sample = index === null;
   state.selected = index;
   const saved = saveParts();
   announce(saved ? "" : "Session storage is unavailable. The selection is temporary.", !saved);
@@ -71,25 +83,108 @@ function queueButton(label, index, selected) {
   return button;
 }
 
+function editPart(item, index) {
+  const controls = document.createElement("div");
+  controls.className = "part-edit";
+  const label = document.createElement("label");
+  label.textContent = "Part name";
+  const name = document.createElement("input");
+  name.className = "planning-field";
+  name.value = item.filename;
+  name.maxLength = 255;
+  name.required = true;
+  name.setAttribute("aria-label", "Part name for " + item.filename);
+  name.addEventListener("change", () => {
+    const value = name.value.trim();
+    if (!value || value.includes("\0")) {
+      name.value = item.filename;
+      announce("Enter a part name before saving.", true);
+      return;
+    }
+    item.filename = value;
+    saveParts();
+    nesting.changed();
+    controls.closest(".workbench-part").querySelector("button").textContent = value + " · Imported DXF";
+    name.setAttribute("aria-label", "Part name for " + value);
+    remove.setAttribute("aria-label", "Remove " + value);
+    const row = controls.closest(".workbench-part");
+    row.querySelector('input[type="number"]').setAttribute("aria-label", "Quantity for " + value);
+    row.querySelector('input[type="checkbox"]').setAttribute("aria-label", "Allow 90° for " + value);
+    if (state.selected === index) {
+      byId("dxf-preview-filename").textContent = value;
+      byId("dxf-inspector-filename").textContent = value;
+    }
+  });
+  label.append(name);
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "planning-action";
+  remove.textContent = "Remove part";
+  remove.addEventListener("click", () => {
+    const settings = nesting.getState().partSettings.splice(index, 1)[0];
+    const [part] = state.parts.splice(index, 1);
+    state.removed = { index, part, settings };
+    if (state.selected === index) state.selected = state.parts.length ? Math.min(index, state.parts.length - 1) : null;
+    else if (state.selected > index) state.selected--;
+    saveParts();
+    nesting.changed();
+    announce("Removed " + part.filename + " from the draft.");
+    render();
+    byId("part-undo").focus();
+  });
+  remove.setAttribute("aria-label", "Remove " + item.filename);
+  controls.append(label, remove);
+  return controls;
+}
+
 function render() {
   const part = state.parts[state.selected];
-  queue.hidden = state.parts.length === 0;
+  queue.hidden = state.parts.length === 0 && !state.removed;
   queue.replaceChildren();
   state.parts.forEach((item, index) => {
     const row = document.createElement("div");
-    row.className = "flex flex-col gap-space-xs";
+    row.className = "workbench-part flex flex-col gap-space-xs";
     row.append(queueButton(item.filename + " · Imported DXF", index,
-      index === state.selected && !nesting.active()), nesting.partControls(item, index));
+      index === state.selected && !nesting.active() && !nesting.getState().cleared), nesting.partControls(item, index));
+    if (onWorkspace) row.append(editPart(item, index));
     queue.append(row);
   });
-  if (state.parts.length) {
-    queue.append(queueButton("Show demo layout", null, !part && !nesting.active()));
+  if (onWorkspace && state.parts.length && !nesting.getState().cleared) {
+    queue.append(queueButton("Show demo layout", null, Boolean(state.sample) && !nesting.active()));
   }
-  const showReal = Boolean(part) || nesting.active() || nesting.hasStock();
-  inspector.hidden = !part || nesting.active();
-  preview.hidden = inspector.hidden || nesting.hasStock();
-  demos.forEach((element) => { element.hidden = showReal; });
-  byId("dxf-queue-label").textContent = showReal ? "IMPORTED DXF" : "DEMO QUEUE (4 ENTRIES)";
+  if (state.removed && onWorkspace) {
+    const undo = document.createElement("button");
+    undo.id = "part-undo";
+    undo.type = "button";
+    undo.className = "planning-action";
+    undo.textContent = "Undo part removal";
+    undo.addEventListener("click", () => {
+      const { index, part, settings } = state.removed;
+      state.parts.splice(index, 0, part);
+      nesting.getState().partSettings.splice(index, 0, settings);
+      delete state.removed;
+      nesting.changed();
+      selectPart(index);
+      queue.children[index].querySelector("button").focus();
+    });
+    queue.append(undo);
+  }
+  const cleared = nesting.getState().cleared;
+  const showReal = !cleared && (Boolean(part) || nesting.active() || nesting.hasStock());
+  const showSample = !cleared && !showReal && state.sample;
+  inspector.hidden = cleared || !part || nesting.active();
+  preview.hidden = inspector.hidden;
+  demos.forEach((element) => { element.hidden = !showSample; });
+  byId("dxf-queue-label").textContent = showSample ? "DEMO QUEUE (4 ENTRIES)"
+    : state.parts.length ? state.parts.length + " IMPORTED DXF" : "NO IMPORTED PARTS";
+  if (empty) {
+    empty.hidden = Boolean(showReal || showSample);
+    byId("workbench-empty-heading").textContent = cleared ? "Bed cleared" : "Nesting bed";
+    byId("workbench-empty-note").textContent = cleared
+      ? "Draft and saved results are retained. Select a part or reopen a result to return to the layout."
+      : "Import a DXF or open a saved job to start planning.";
+    byId("workbench-sample").hidden = Boolean(cleared);
+  }
   nesting.render();
   document.dispatchEvent(new Event("offcut:nesting-render"));
   if (!part) return;
@@ -102,7 +197,7 @@ function render() {
   byId("dxf-height").textContent = formatter.format(part.height_mm) + " mm";
 
   const padding = Math.max(part.width_mm, part.height_mm) * 0.08;
-  outline.setAttribute("viewBox", [
+  setViewBounds([
     -padding, -padding, part.width_mm + 2 * padding, part.height_mm + 2 * padding,
   ].join(" "));
   outline.querySelector("polygon").setAttribute("points",
@@ -148,9 +243,13 @@ async function importFile(file, units) {
     }
 
     const ids = new Set(state.parts.map((part, index) => part.part_id ?? "part-" + (index + 1)));
-    let next = state.parts.length + 1;
+    let next = state.nextId ?? state.parts.length + 1;
     while (ids.has("part-" + next)) next++;
     state.parts.push({ ...payload, part_id: "part-" + next });
+    state.nextId = next + 1;
+    state.sample = false;
+    nesting.showPart();
+    nesting.revealBed();
     nesting.changed();
     state.selected = state.parts.length - 1;
     pendingFile = null;
@@ -170,6 +269,7 @@ async function importFile(file, units) {
   }
 }
 
+byId("workbench-sample")?.addEventListener("click", () => selectPart(null));
 uploadButton.addEventListener("click", () => fileInput.click());
 fileInput.addEventListener("change", () => {
   const file = fileInput.files[0];

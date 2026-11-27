@@ -87,6 +87,10 @@ async function checkWorkspace(page) {
   await page.mouse.click(200, 70);
   await menu.waitFor({ state: 'hidden' });
 
+  await page.getByRole('button', { name: 'View sample', exact: true }).click();
+  const mirrorButtons = page.getByRole('button', { name: 'Mirror sample part (preview only)' });
+  assert.equal(await mirrorButtons.count(), 2);
+  for (const mirror of await mirrorButtons.all()) assert.equal(await mirror.isDisabled(), true);
   const flat = page.getByRole('button', { name: /2D Flat Layout/ });
   const iso = page.getByRole('button', { name: /3D Isometric/ });
   const kerf = page.getByRole('button', { name: /Kerf Overlay/ });
@@ -129,6 +133,39 @@ async function checkWorkspace(page) {
   await generate.click();
   await page.locator('#nesting-heading').getByText(/Baseline · Validated/).waitFor();
 
+  const layout = page.locator('#nesting-preview');
+  const stock = layout.locator('.nesting-sheet');
+  const instance = layout.locator('[data-instance]');
+  const bounds = await layout.locator('svg').getAttribute('viewBox');
+  const outline = await instance.getAttribute('points');
+  const id = await instance.getAttribute('data-instance');
+  await layout.getByRole('button', { name: 'Zoom In', exact: true }).click();
+  assert.notEqual(await layout.locator('svg').getAttribute('viewBox'), bounds);
+  await layout.getByRole('button', { name: '3D Isometric', exact: true }).click();
+  assert.notEqual(await layout.locator('svg').evaluate((svg) => getComputedStyle(svg).transform), 'none');
+  await layout.getByRole('button', { name: 'Fit Bed', exact: true }).click();
+  assert.equal(await layout.locator('svg').getAttribute('viewBox'), bounds);
+  assert.equal(await instance.getAttribute('points'), outline);
+  assert.equal(await stock.getAttribute('width'), '200');
+  await layout.getByRole('button', { name: 'Clear Bed', exact: true }).click();
+  await page.getByRole('heading', { name: 'Bed cleared' }).waitFor();
+  await page.reload();
+  await page.getByRole('heading', { name: 'Bed cleared' }).waitFor();
+  assert.equal(await layout.isVisible(), false);
+  assert.equal(await page.getByText('DEMO QUEUE (4 ENTRIES)').isVisible(), false);
+  await page.getByRole('button', { name: 'Show baseline layout' }).click();
+  assert.equal(await instance.getAttribute('data-instance'), id);
+  assert.equal(await instance.getAttribute('points'), outline);
+
+  const rename = page.getByRole('textbox', { name: 'Part name for rectangle.dxf' });
+  await rename.fill('Demo panel');
+  await rename.press('Tab');
+  await page.getByRole('button', { name: 'Demo panel · Imported DXF' }).waitFor();
+  await page.getByRole('button', { name: 'Remove Demo panel', exact: true }).click();
+  await page.getByRole('button', { name: 'Undo part removal' }).click();
+  await page.getByRole('button', { name: 'Demo panel · Imported DXF' }).waitFor();
+  await page.locator('#dxf-preview').getByRole('group', { name: 'Canvas view' }).waitFor();
+
   await page.getByLabel('Material grade').fill('S235');
   await page.getByLabel('Thickness (mm)').fill('2');
   await page.getByLabel('Part spacing (mm)').fill('3');
@@ -148,7 +185,10 @@ async function checkWorkspace(page) {
   assert.equal(new URL(page.url()).searchParams.get('job'), job.id);
   const response = await page.request.get(origin + '/api/jobs/' + job.id);
   assert.ok(response.ok());
-  assert.equal(Number((await response.json()).part_spacing_mm), 3);
+  const saved = await response.json();
+  assert.equal(Number(saved.part_spacing_mm), 3);
+  assert.equal(saved.parts[0].filename, 'Demo panel');
+  assert.equal(saved.parts[0].part_id, id.split(':')[0]);
 }
 
 (async () => {
@@ -192,11 +232,6 @@ async function checkWorkspace(page) {
         }
         for (const tool of ['Sheet Clamps', 'Kerf & Lead-in']) {
           assert.equal(await page.getByRole('button', { name: tool + ' (preview only)' }).isDisabled(), true);
-        }
-        if (name === 'workspace') {
-          const mirrorButtons = page.getByRole('button', { name: 'Mirror sample part (preview only)' });
-          assert.equal(await mirrorButtons.count(), 2);
-          for (const mirror of await mirrorButtons.all()) assert.equal(await mirror.isDisabled(), true);
         }
         if (name === 'stock-register') {
           await page.getByText('SCANNER UNAVAILABLE · PREVIEW ONLY').waitFor();

@@ -1,3 +1,4 @@
+import { installCanvasView } from "./canvas-view.js";
 import { makeNestingRequest, readNestingState, saveNestingState, strategyLabel } from "./nesting-state.js";
 
 const svgNamespace = "http://www.w3.org/2000/svg";
@@ -10,6 +11,10 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
   const status = byId("nesting-status");
   const svg = byId("nesting-outline");
   const instances = byId("nesting-instance");
+  const setViewBounds = installCanvasView(svg, byId("workbench-empty") ? () => {
+    clearBed();
+    byId("workbench-empty-heading").focus();
+  } : null);
   let state = readNestingState();
   let pending = null;
   let sourceOnly = false;
@@ -49,6 +54,20 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
 
   function active() {
     return Boolean(state.active && state.result);
+  }
+
+  function clearBed() {
+    cancel();
+    state.active = false;
+    state.cleared = true;
+    save();
+    renderWorkspace();
+  }
+
+  function revealBed() {
+    if (!state.cleared) return;
+    state.cleared = false;
+    save();
   }
 
   function hasStock() {
@@ -112,19 +131,17 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
     showLayout.textContent = state.result?.algorithm === "shelf_baseline_v1"
       ? "Show baseline layout" : "Show contour layout";
     generate.hidden = hasStock();
-    byId("nesting-preview").hidden = !active() && !hasStock();
+    byId("nesting-preview").hidden = state.cleared || (!active() && !hasStock());
     byId("nesting-inspector").hidden = !active();
     byId("nesting-inspect-link").hidden = !active();
     for (const [key, value] of Object.entries(state.sheet)) form.elements[key].value = value;
-    if (!active() && !hasStock()) return;
+    if (state.cleared || (!active() && !hasStock())) return;
 
     const selected = state.selectedStock;
     const recorded = active() ? state.recordedStock : null;
     const identity = (recorded ? "Recorded stock " + recorded.code + " · revision " + recorded.revision : "") +
       (selected ? (recorded ? " · " : "") + "Selected " + selected.code + " · " + selected.grade +
         " · " + selected.thickness_mm + " mm" : "");
-    byId("nesting-stock-details").textContent = identity;
-    byId("nesting-inspector-stock").textContent = identity;
     const lineage = byId("nesting-stock-lineage");
     const source = recorded?.id ?? selected?.id;
     lineage.hidden = !source;
@@ -132,10 +149,14 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
 
     const result = active() ? state.result : null;
     const sheet = result?.sheet ?? { width_mm: selected.width_mm, height_mm: selected.height_mm };
+    const dimensions = number.format(sheet.width_mm) + " × " + number.format(sheet.height_mm) + " mm stock";
+    const stockDescription = identity ? dimensions + " · " + identity : dimensions;
+    byId("nesting-stock-details").textContent = stockDescription;
+    byId("nesting-inspector-stock").textContent = stockDescription;
     const stockOutline = result ? result.stock_region?.outline_mm : selected.geometry.outer;
     const { placements = [], unplaced = [] } = result ?? {};
     const padding = Math.max(sheet.width_mm, sheet.height_mm) * 0.05;
-    svg.setAttribute("viewBox", [-padding, -padding, sheet.width_mm + 2 * padding,
+    setViewBounds([-padding, -padding, sheet.width_mm + 2 * padding,
       sheet.height_mm + 2 * padding].join(" "));
     const screenPoints = (points) => points.map(([x, y]) => x + "," + (sheet.height_mm - y)).join(" ");
     svg.replaceChildren(stockOutline
@@ -227,7 +248,7 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
   }
 
   function fail(message) {
-    if (state.result) {
+    if (state.result && !state.cleared) {
       state.previous = true;
       state.active = true;
       save();
@@ -277,6 +298,7 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
       state.recordedStock = null;
       state.resultPartNames = null;
       state.active = true;
+      state.cleared = false;
       state.stale = false;
       state.previous = false;
       state.selectedInstance = payload.placements[0]?.instance_id;
@@ -303,6 +325,7 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
   });
   showLayout.addEventListener("click", () => {
     state.active = true;
+    state.cleared = false;
     save();
     renderWorkspace();
     generate.focus();
@@ -330,11 +353,13 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
     cancel();
     state.result = result;
     state.active = true;
+    state.cleared = false;
     state.stale = Boolean(historical);
     state.previous = false;
     state.selectedInstance = result.placements[0]?.instance_id;
     state.savedRun = run.id;
     state.savedRunJob = run.job_id;
+    state.savedRunName = run.snapshot.job?.name;
     state.recordedStock = run.snapshot.stock;
     state.resultPartNames = Object.fromEntries(run.snapshot.part_metadata.map((part) => [part.part_id, part.filename]));
     save();
@@ -342,7 +367,7 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
   }
 
   return {
-    active, changed, hasStock, partControls, render, showPart, loadDraft, applySavedRun,
+    active, changed, clearBed, revealBed, hasStock, partControls, render, showPart, loadDraft, applySavedRun,
     showSourceRun(result, run) {
       sourceOnly = true;
       state.selectedStock = null;
@@ -358,6 +383,7 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
     setStock(stock, { draftChange = false } = {}) {
       state.selectedStock = stock;
       if (stock && draftChange) {
+        state.cleared = false;
         state.sheet.width = String(stock.width_mm);
         state.sheet.height = String(stock.height_mm);
       }
