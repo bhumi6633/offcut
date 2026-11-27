@@ -639,7 +639,7 @@ animate();
 <!-- ======================================================== -->
 <!-- MODAL 1: GET STARTED WINDOW -->
 <!-- ======================================================== -->
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-200" id="modal-getstarted">
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-200" id="modal-getstarted" inert role="dialog" aria-modal="true" aria-label="Get started with Offcut">
 <div class="bg-[#0f1520] border border-[#223147] rounded-xl max-w-xl w-full shadow-2xl overflow-hidden transform scale-95 transition-all duration-200 grid-glow">
 <!-- Modal Header -->
 <div class="px-6 py-4 border-b border-[#1f2a3c] bg-[#121926] flex items-center justify-between">
@@ -728,7 +728,7 @@ animate();
 <!-- ======================================================== -->
 <!-- MODAL 2: ABOUT OFFCUT WINDOW / SLIDE-OVER -->
 <!-- ======================================================== -->
-<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-200" id="modal-about">
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-200" id="modal-about" inert role="dialog" aria-modal="true" aria-label="About Offcut">
 <div class="bg-[#0f1520] border border-[#223147] rounded-xl max-w-2xl w-full shadow-2xl overflow-hidden transform scale-95 transition-all duration-200 flex flex-col max-h-[90vh]">
 <!-- Header -->
 <div class="px-6 py-4 border-b border-[#1f2a3c] bg-[#121926] flex items-center justify-between shrink-0">
@@ -910,21 +910,28 @@ animate();
 </div>
 <!-- INTERACTIVITY JAVASCRIPT -->
 <script>
+    const modalStack = [];
+
     function toggleModal(id) {
       const modal = document.getElementById(id);
       if (!modal) return;
-      
-      const isOpen = !modal.classList.contains('opacity-0');
-      if (isOpen) {
-        // Close modal
+
+      const current = modalStack.at(-1);
+      if (current?.modal === modal) {
+        modalStack.pop();
         modal.classList.add('opacity-0', 'pointer-events-none');
-        modal.querySelector('div').classList.add('scale-95');
-        modal.querySelector('div').classList.remove('scale-100');
+        modal.firstElementChild.classList.replace('scale-100', 'scale-95');
+        modal.inert = true;
+        const previous = modalStack.at(-1);
+        if (previous) previous.modal.inert = false;
+        current.trigger?.focus();
       } else {
-        // Open modal
+        modalStack.push({ modal, trigger: document.activeElement });
+        if (current) current.modal.inert = true;
+        modal.inert = false;
         modal.classList.remove('opacity-0', 'pointer-events-none');
-        modal.querySelector('div').classList.remove('scale-95');
-        modal.querySelector('div').classList.add('scale-100');
+        modal.firstElementChild.classList.replace('scale-95', 'scale-100');
+        modal.querySelector('button')?.focus();
       }
     }
 
@@ -934,16 +941,24 @@ animate();
       window.dispatchEvent(new CustomEvent('cad-view-change', { detail: { view: viewMode } }));
     }
 
-    // Keyboard ESC to close all modals
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        const modals = ['modal-getstarted', 'modal-about'];
-        modals.forEach(id => {
-          const m = document.getElementById(id);
-          if (m && !m.classList.contains('opacity-0')) {
-            toggleModal(id);
-          }
-        });
+    window.addEventListener('keydown', (event) => {
+      const current = modalStack.at(-1);
+      if (!current) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        toggleModal(current.modal.id);
+      }
+      if (event.key === 'Tab') {
+        const controls = [...current.modal.querySelectorAll('button:not(:disabled), a[href]')];
+        const first = controls[0];
+        const last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
       }
     });
 
