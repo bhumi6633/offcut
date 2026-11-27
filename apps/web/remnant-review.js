@@ -20,7 +20,7 @@ async function setUpLineage(id) {
     const list = document.getElementById("lineage-stocks");
     for (const stock of lineage.stocks) {
       const row = document.createElement("li");
-      row.className = "bg-surface-container rounded p-space-sm flex flex-col gap-space-xs";
+      row.className = "workbench-card flex flex-col gap-space-xs";
       const heading = document.createElement("strong");
       heading.textContent = stock.code + " · " + stock.status;
       row.append(heading);
@@ -224,6 +224,17 @@ async function setUpReview() {
     note.textContent = "Confirmation recorded " + new Date(result.confirmed_at).toLocaleString() +
       " by physical user attestation. Other nominal material was not retained.";
     box.append(title, note);
+    if (result.notes) {
+      const confirmationNotes = document.createElement("p");
+      confirmationNotes.textContent = "Confirmation notes · " + result.notes;
+      if (/^simulated physical confirmation\b/i.test(result.notes)) {
+        const simulation = document.createElement("strong");
+        simulation.className = "workbench-badge";
+        simulation.textContent = "Simulated physical confirmation";
+        box.prepend(simulation);
+      }
+      box.append(confirmationNotes);
+    }
     const list = document.createElement("ul");
     for (const piece of result.retained) {
       const row = document.createElement("li");

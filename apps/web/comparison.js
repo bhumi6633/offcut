@@ -76,7 +76,7 @@ function draw(svg, strategy) {
 }
 
 function card(name, strategy, stale) {
-  const article = element("article", "rounded bg-surface-container p-space-lg shadow-sm flex flex-col gap-space-sm");
+  const article = element("article", "workbench-card flex flex-col gap-space-sm");
   const header = element("div", "flex flex-wrap items-center justify-between gap-space-xs");
   header.append(element("h3", "font-headline-md text-headline-md text-on-surface", strategyLabel(strategy.algorithm)));
   if (strategy.algorithm === saved.result.recommended_algorithm) {

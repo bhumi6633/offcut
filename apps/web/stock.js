@@ -15,7 +15,7 @@ if (filters) {
 
   function card(stock) {
     const article = document.createElement("article");
-    article.className = "rounded bg-surface-container p-space-md flex flex-col gap-space-xs";
+    article.className = "workbench-card flex flex-col gap-space-xs";
     const heading = document.createElement("h3");
     heading.className = "font-headline-md text-on-surface";
     heading.textContent = stock.code;
@@ -24,18 +24,23 @@ if (filters) {
       stock.grade + " · " + stock.thickness_mm + " mm";
     const location = document.createElement("p");
     location.textContent = (stock.location || "No location") + " · " + stock.status;
-    article.append(heading, dimensions, location);
+    const badge = document.createElement("small");
+    badge.className = "workbench-badge";
+    badge.dataset.state = stock.status;
+    badge.textContent = stock.status;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "workbench-stock-thumbnail");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", stock.geometry_kind === "polygon" ? "Confirmed retained outline" : "Rectangular sheet outline");
+    drawRemainder(svg, {
+      width_mm: stock.width_mm, height_mm: stock.height_mm, components: [], placed_outlines_mm: [],
+      stock_outline_mm: stock.geometry_kind === "polygon" ? stock.geometry?.outer : null,
+    });
+    article.append(heading, badge, svg, dimensions, location);
     if (stock.geometry_kind === "polygon") {
       const description = document.createElement("p");
       description.textContent = "Confirmed polygon remnant · " + areaLabel(stock.net_area_mm2) +
         " usable outline";
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("class", "w-full h-28");
-      svg.setAttribute("role", "img");
-      svg.setAttribute("aria-label", "Confirmed retained outline");
-      drawRemainder(svg, {
-        width_mm: stock.width_mm, height_mm: stock.height_mm, components: [], placed_outlines_mm: [],
-      }, [stock.geometry.outer]);
       const supported = Array.isArray(stock.geometry?.outer) && stock.geometry.outer.length >= 3 && stock.parent_origin_mm;
       let load;
       if (supported && stock.status === "available") {
@@ -57,7 +62,7 @@ if (filters) {
       genealogy.href = "stock-register.html?lineage=" + encodeURIComponent(stock.id);
       genealogy.className = "text-secondary";
       genealogy.textContent = "View stock generation history";
-      article.append(svg, description, load, source, genealogy);
+      article.append(description, load, source, genealogy);
     } else if (stock.status !== "consumed") {
       const edit = document.createElement("a");
       edit.className = "text-secondary";

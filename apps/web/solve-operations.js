@@ -48,18 +48,19 @@ function element(tag, className, text) {
 }
 
 function card(operation) {
-  const item = element("article", "rounded bg-surface-container-low p-space-md flex flex-col gap-space-xs");
+  const item = element("article", "workbench-card flex flex-col gap-space-xs");
   item.dataset.operation = operation.id;
   const label = operation.status === "running" && operation.cancel_requested ? "Cancelling" : messages[operation.status];
   const end = operation.finished_at ? Date.parse(operation.finished_at) : Date.now();
   const elapsed = Math.max(0, Math.floor((end - Date.parse(operation.started_at || operation.created_at)) / 1000));
-  item.append(
-    element("h3", "font-headline-md text-secondary", label),
-    element("p", "break-all font-mono-coordinate text-mono-coordinate",
-      "Operation " + operation.id + " · Draft revision " + operation.job_revision),
-    element("p", "text-on-surface-variant", "Attempt " + operation.attempt_count + "/" +
-      operation.max_attempts + " · " + elapsed + " s elapsed"),
-  );
+  const badge = element("h3", "workbench-badge font-headline-md", label);
+  badge.dataset.state = operation.status;
+  item.append(badge, element("p", "text-on-surface-variant", "Draft revision " + operation.job_revision +
+    " · Attempt " + operation.attempt_count + "/" + operation.max_attempts + " · " + elapsed + " s elapsed"));
+  const details = element("details");
+  details.append(element("summary", "", "Operation details"),
+    element("p", "break-all font-mono-coordinate", "Operation " + operation.id));
+  item.append(details);
 
   if (isActive(operation)) {
     if (operation.status === "running") {
@@ -109,7 +110,12 @@ function card(operation) {
 
 function render() {
   const jobId = picker.value;
-  list.replaceChildren(...operations.filter((item) => item.job_id === jobId).map(card));
+  const expanded = new Set([...list.querySelectorAll("article:has(details[open])")].map((row) => row.dataset.operation));
+  list.replaceChildren(...operations.filter((item) => item.job_id === jobId).map((operation) => {
+    const row = card(operation);
+    row.querySelector("details").open = expanded.has(operation.id);
+    return row;
+  }));
   if (submitButton) {
     submitButton.disabled = !jobId || Boolean(pending) || submitting;
     retryButton.hidden = !pending;

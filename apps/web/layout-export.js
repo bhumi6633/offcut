@@ -6,6 +6,13 @@ export function setupLayoutExport(getState = readNestingState) {
   const format = document.getElementById("layout-export-format");
   const download = document.getElementById("layout-export-download");
   const status = document.getElementById("layout-export-status");
+  const details = document.createElement("details");
+  details.className = "workbench-run-details";
+  const summary = document.createElement("summary");
+  summary.textContent = "Saved run details";
+  const runId = document.createElement("code");
+  details.append(summary, runId);
+  runLabel.after(details);
   let activeRun = null;
   let pending = false;
 
@@ -18,8 +25,10 @@ export function setupLayoutExport(getState = readNestingState) {
     if (selection !== activeRun) status.textContent = "";
     activeRun = selection;
     runLabel.textContent = ready
-      ? `Run ${state.savedRun} · ${strategyLabel(algorithm)} · ${state.stale ? "Historical · differs from draft inputs" : "Saved validated layout"}`
+      ? `${state.savedRunName ? state.savedRunName + " · " : ""}${strategyLabel(algorithm)} · ${state.stale ? "Historical · differs from draft inputs" : "Saved validated layout"}`
       : "Save or open a validated run to download its layout.";
+    details.hidden = !ready;
+    runId.textContent = ready ? state.savedRun : "";
     download.disabled = !ready || pending;
     format.disabled = download.disabled;
   }

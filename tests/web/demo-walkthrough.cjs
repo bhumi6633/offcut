@@ -175,6 +175,14 @@ for row, placement in zip(rows, placements):
     await shot(page.locator('#dxf-inspector'), 'part-inspection');
     await page.locator('#dxf-inspector').getByRole('link', { name: 'Back to workspace' }).click();
     await upload(page, 'interlocking_b', 'Imported interlocking_b.dxf.');
+    const quantity = page.getByLabel('Quantity for interlocking_a.dxf');
+    const rotation = page.getByLabel('Allow 90° for interlocking_a.dxf');
+    await quantity.fill('2');
+    await rotation.check();
+    assert.equal(await quantity.inputValue(), '2');
+    assert.equal(await rotation.isChecked(), true);
+    await quantity.fill('1');
+    await rotation.uncheck();
     await checkInputs(page, ['interlocking_a', 'interlocking_b']);
     await page.getByLabel('Job name').fill(first);
     await page.getByLabel('Job material grade').fill(grade);
@@ -215,6 +223,7 @@ for row, placement in zip(rows, placements):
     for (const checkbox of await page.locator('#remnant-inputs input[type=checkbox]:visible').all()) await checkbox.check();
     await page.getByRole('button', { name: 'Confirm cut and register retained pieces' }).click();
     await page.getByText(/Confirmed retained area 4,000 mm²/).waitFor();
+    await page.getByText('Simulated physical confirmation', { exact: true }).waitFor();
     await page.getByRole('link', { name: 'View generation history for ' + child }).click();
     const lineage = page.locator('#lineage-stocks');
     await lineage.getByText(parent + ' · consumed').waitFor();

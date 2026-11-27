@@ -25,7 +25,8 @@ const origin = process.env.OFFCUT_URL || 'http://127.0.0.1:8000';
     await page.goto(origin + '/workspace.html');
     assert.equal(await button.isDisabled(), true);
     await page.goto(`${origin}/part-details.html?job=${job.id}&run=${run.id}`);
-    await page.locator('#layout-export-run').getByText(new RegExp(run.id)).waitFor();
+    await page.getByText('Saved run details', { exact: true }).click();
+    await page.locator('.workbench-run-details').getByText(run.id, { exact: true }).waitFor();
     const format = page.getByLabel('Format', { exact: true });
     for (const extension of ['dxf', 'svg', 'json', 'csv']) {
       await format.selectOption(extension);

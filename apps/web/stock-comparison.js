@@ -195,6 +195,7 @@ export function createStockComparison(getJob, choose) {
     selected.clear();
     choices.replaceChildren();
     panel.hidden = false;
+    panel.querySelector("h2").focus();
     status.textContent = "Loading compatible stock…";
     act(async (active) => {
       const saved = sessionStorage.getItem(requestKey());
