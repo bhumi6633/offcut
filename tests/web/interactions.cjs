@@ -91,7 +91,14 @@ async function checkSampleSearch(page) {
           await page.keyboard.press('Escape');
           await dialog.waitFor({ state: 'hidden' });
           assert.equal(await status.evaluate((button) => button === document.activeElement), true);
-          assert.equal(await page.getByRole('button', { name: 'Sheet Clamps (preview only)' }).isDisabled(), true);
+        }
+        for (const tool of ['Sheet Clamps', 'Kerf & Lead-in']) {
+          assert.equal(await page.getByRole('button', { name: tool + ' (preview only)' }).isDisabled(), true);
+        }
+        if (name === 'workspace') {
+          const mirrorButtons = page.getByRole('button', { name: 'Mirror sample part (preview only)' });
+          assert.equal(await mirrorButtons.count(), 2);
+          for (const mirror of await mirrorButtons.all()) assert.equal(await mirror.isDisabled(), true);
         }
         if (name === 'stock-register') {
           await page.getByText('SCANNER UNAVAILABLE · PREVIEW ONLY').waitFor();
