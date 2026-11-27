@@ -146,3 +146,23 @@ Run the integrated browser scenario against an isolated API and real worker from
 ```sh
 OFFCUT_URL=http://127.0.0.1:8000 OFFCUT_DEMO_COMPARE_STOCK=1 node tests/web/demo-walkthrough.cjs
 ```
+
+## Frontend interaction audit
+
+Audited the homepage and ten workspace pages in Chrome at 1440 px and 390 px. The first pass inventoried visible links, buttons, input fields, selects, text areas, and controls in the rendered page. The regression opens the dialogs, activates navigation and changed controls, checks visible outcomes, and monitors console errors and failed resources.
+
+| Page or shared controls | Observed behavior and disposition |
+| --- | --- |
+| Homepage | Camera presets and tour controls belong to the synthetic presentation. The About and Get Started dialogs could receive keyboard focus while closed because opacity and pointer-event styles only affected appearance and clicks. Closed and covered dialogs are now inert. Enter, Escape, nested navigation, and focus restoration are covered. |
+| All workspace pages | The visible desktop **System Status** button had no action. It now checks the existing readiness route and reports loading, API/database readiness, or failure. The left-rail mock tools are disabled and labelled preview only. Primary and section links navigate, including the CNC link at 390 px. The existing responsive design hides the rail and status button at narrow widths. |
+| Nesting workspace | DXF picker and drop, unit retry, imported part selection, layout generation, drafts, stock selection, and comparison work. Saving and comparison require an eligible job or stock as indicated in the respective panels. The sample controls for mirroring, rotating, locking, clearing, and common-line alignment are labelled preview only. |
+| Part inspector and yield | Imported geometry, saved-placement inspection, and nominal remainder review work with the relevant import or saved result. Prototype edits and the sample inventory toggle are disabled and labelled preview only. Actual inventory changes use explicit remnant confirmation. |
+| Layout comparison | Layout previews, strategy selection and apply work with configured inputs. A stale comparison cannot overwrite changed inputs. |
+| Solver settings and convergence | Saved-job selection, submit, refresh, retry, cancellation, result navigation, and validation-evidence selection were exercised in the existing suites. A solve needs a saved job. Placement diagnostics need a failed operation with retained evidence. |
+| Stock library, registration, and reports | Stock filtering, registration, edit, archive, job selection, and retained-stock lineage work. Confirmation requires a saved eligible result and physical confirmation. The scanner form, recalibration, and mesh controls are clearly marked unavailable. Savings and reports displays sample data. |
+| Cut simulation | Play/pause, speed, and Rapids work on the synthetic animation. Projection changes, fit, step transport, and the other layer toggles are labelled preview only. |
+| Post-processor and G-code | The **Find** field previously left all 18 sample rows visible because it had no filter. It now filters case-insensitively, reports no matches, and restores all rows when cleared. Configuration opened a CSS overlay that ignored Escape, and **Apply and Re-generate** closed it without changing the sample. The inspector now opens as a keyboard-dismissable dialog with read-only controls and explains that configuration, post export, and code generation are unavailable. NC/TAP, DNC, and setup PDF remain unavailable. DXF, SVG, JSON, and CSV are supported from a validated saved layout. |
+
+The browser interaction tests passed on source `4e5a3ab7695f53680fd36b325231c39289dd9ad2`. The local browser suites passed for core/import, nesting, comparison, persistence, background operations, validation diagnostics, layout exports, and saved-job stock comparison. The real worker-backed synthetic two-job walkthrough passed with comparison, reload, remnant reuse, and parsing of all four exports. Test records used separate databases. The browser reports a missing favicon, and failure-path tests deliberately exercise failed requests.
+
+The local Compose image built, the documented migration command completed, and the API, PostgreSQL 16.9, and worker started using the existing project volume. The app remains available at `http://127.0.0.1:8010/`. Hosted CI was not run for the interaction changes. Earlier hosted and performance evidence applies to its recorded revisions.
