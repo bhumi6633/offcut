@@ -2,7 +2,7 @@ import { makeNestingRequest, readNestingState, saveNestingState, strategyLabel }
 
 const svgNamespace = "http://www.w3.org/2000/svg";
 const number = new Intl.NumberFormat("en", { maximumSignificantDigits: 9 });
-export function createNesting(getParts, renderWorkspace) {
+export function createNesting(getParts, renderWorkspace, promptImport) {
   const byId = (id) => document.getElementById(id);
   const form = byId("nesting-form");
   const generate = byId("nesting-generate");
@@ -299,7 +299,7 @@ export function createNesting(getParts, renderWorkspace) {
   form.addEventListener("submit", solve);
   byId("nesting-demo-generate").addEventListener("click", () => {
     if (getParts().length) form.requestSubmit();
-    else byId("dxf-upload").focus();
+    else promptImport();
   });
   showLayout.addEventListener("click", () => {
     state.active = true;

@@ -88,3 +88,22 @@ if (codeSearch && searchStatus) {
   codeSearch.addEventListener('input', filter);
   filter();
 }
+
+function updateSettingsLinks() {
+  let draftJob;
+  try { draftJob = JSON.parse(sessionStorage.getItem('offcut-job-draft') || 'null')?.id; } catch {}
+  const job = document.getElementById('background-job')?.value ||
+    new URLSearchParams(location.search).get('job') || draftJob;
+  for (const link of document.querySelectorAll('[data-solver-settings]')) {
+    link.href = 'solver-settings.html' + (job ? '?job=' + encodeURIComponent(job) : '');
+  }
+}
+updateSettingsLinks();
+document.addEventListener('offcut:draft-change', updateSettingsLinks);
+document.addEventListener('change', (event) => {
+  if (event.target.id === 'background-job') updateSettingsLinks();
+});
+document.addEventListener('click', (event) => {
+  if (event.target.closest('[data-solver-settings]')) updateSettingsLinks();
+});
+window.addEventListener('pageshow', updateSettingsLinks);

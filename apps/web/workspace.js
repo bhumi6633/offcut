@@ -1,17 +1,48 @@
+'use strict';
+
 const plate = document.querySelector('svg[viewBox="0 0 540 270"]');
-let zoom = 1;
-let iso = false;
-function updateCamera(){
-  plate.style.transform = (iso ? 'perspective(650px) rotateX(32deg) rotateZ(-10deg) ' : '') + 'scale(' + zoom + ')';
-}
-if(plate){
-  plate.style.transition='transform 240ms ease';
-  document.querySelector('#btn-isometric').addEventListener('click',()=>{iso=true;updateCamera()});
-  document.querySelector('#btn-ortho').addEventListener('click',()=>{iso=false;plate.style.filter='';updateCamera()});
-  document.querySelector('#btn-kerf').addEventListener('click',()=>{iso=false;plate.style.filter='drop-shadow(0 0 2px #00d2ff)';updateCamera()});
-  document.querySelector('[title="Zoom In"]').onclick=()=>{zoom=Math.min(2,zoom+.15);updateCamera()};
-  document.querySelector('[title="Zoom Out"]').onclick=()=>{zoom=Math.max(.55,zoom-.15);updateCamera()};
-  for(const b of document.querySelectorAll('button')){
-    if(b.textContent.includes('Fit Bed')||b.title==='Reset Origin')b.onclick=()=>{zoom=1;iso=false;updateCamera();document.querySelector('#btn-ortho').click()};
+const readout = document.getElementById('demo-zoom');
+if (plate && readout) {
+  const views = {
+    flat: document.getElementById('btn-ortho'),
+    isometric: document.getElementById('btn-isometric'),
+    kerf: document.getElementById('btn-kerf'),
+  };
+  let zoom = 100;
+  let mode = 'flat';
+
+  function updateCamera() {
+    const perspective = mode === 'isometric' ? 'perspective(650px) rotateX(32deg) rotateZ(-10deg) ' : '';
+    plate.style.transform = perspective + 'scale(' + zoom / 100 + ')';
+    plate.style.filter = mode === 'kerf' ? 'drop-shadow(0 0 2px #00d2ff)' : '';
+    readout.value = zoom + '%';
+    for (const [view, button] of Object.entries(views)) {
+      button.setAttribute('aria-pressed', String(view === mode));
+      button.classList.toggle('bg-surface-container-high', view === mode);
+      button.classList.toggle('text-secondary-fixed', view === mode);
+    }
   }
+
+  plate.style.transition = 'transform 240ms ease';
+  for (const [view, button] of Object.entries(views)) {
+    button.addEventListener('click', () => {
+      mode = view;
+      updateCamera();
+    });
+  }
+  document.querySelector('[aria-label="Zoom In"]').addEventListener('click', () => {
+    zoom = Math.min(200, zoom + 15);
+    updateCamera();
+  });
+  document.querySelector('[aria-label="Zoom Out"]').addEventListener('click', () => {
+    zoom = Math.max(55, zoom - 15);
+    updateCamera();
+  });
+  function fitBed() {
+    zoom = 100;
+    mode = 'flat';
+    updateCamera();
+  }
+  document.getElementById('demo-fit-bed').addEventListener('click', fitBed);
+  document.querySelector('[aria-label="Reset Origin"]').addEventListener('click', fitBed);
 }

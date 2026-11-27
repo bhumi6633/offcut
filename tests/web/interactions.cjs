@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const path = require('node:path');
 const { chromium } = require('playwright');
 
 const origin = process.env.OFFCUT_URL || 'http://127.0.0.1:8000';
@@ -58,6 +60,97 @@ async function checkSampleSearch(page) {
   assert.equal(await rows.filter({ visible: true }).count(), all);
 }
 
+async function checkWorkspace(page) {
+  await go(page, '/workspace.html');
+  const navFitsHeader = await page.locator('header').evaluate((header) => {
+    const bounds = header.getBoundingClientRect();
+    return [...header.querySelectorAll('nav a')].every((link) => {
+      const box = link.getBoundingClientRect();
+      return box.top >= bounds.top && box.bottom <= bounds.bottom;
+    });
+  });
+  assert.ok(navFitsHeader, 'Main navigation clipped vertically');
+  const profile = page.getByRole('button', { name: 'Local workspace menu' });
+  const menu = page.locator('#local-workspace');
+  const home = menu.getByRole('link', { name: 'Home' });
+  await profile.click();
+  await menu.getByText('Local workspace', { exact: true }).waitFor();
+  assert.equal(await home.evaluate((link) => document.activeElement === link), true);
+  await page.keyboard.press('Tab');
+  assert.equal(await menu.getByRole('link', { name: 'Settings' }).evaluate(
+    (link) => document.activeElement === link), true);
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'hidden' });
+  assert.equal(await profile.evaluate((button) => document.activeElement === button), true);
+  await profile.press('Enter');
+  await menu.waitFor();
+  await page.mouse.click(200, 70);
+  await menu.waitFor({ state: 'hidden' });
+
+  const flat = page.getByRole('button', { name: /2D Flat Layout/ });
+  const iso = page.getByRole('button', { name: /3D Isometric/ });
+  const kerf = page.getByRole('button', { name: /Kerf Overlay/ });
+  const plate = page.locator('svg[viewBox="0 0 540 270"]');
+  await kerf.click();
+  assert.match(await plate.evaluate((svg) => svg.style.filter), /drop-shadow/);
+  await iso.click();
+  assert.equal(await plate.evaluate((svg) => svg.style.filter), '');
+  assert.equal(await iso.getAttribute('aria-pressed'), 'true');
+  assert.match(await plate.evaluate((svg) => svg.style.transform), /perspective/);
+  await page.getByRole('button', { name: 'Zoom In', exact: true }).click();
+  assert.equal(await page.locator('#demo-zoom').textContent(), '115%');
+  await page.getByRole('button', { name: 'Zoom Out', exact: true }).click();
+  assert.equal(await page.locator('#demo-zoom').textContent(), '100%');
+  await page.getByRole('button', { name: /Fit Bed/ }).click();
+  assert.equal(await flat.getAttribute('aria-pressed'), 'true');
+  await kerf.click();
+  await page.getByRole('button', { name: 'Reset Origin' }).click();
+  assert.equal(await plate.evaluate((svg) => svg.style.filter), '');
+  assert.equal(await page.getByRole('button', { name: 'Clear Bed (preview only)' }).isDisabled(), true);
+  assert.equal(await page.getByRole('button', { name: 'Align Common Lines (preview only)' }).isDisabled(), true);
+  const generate = page.getByRole('button', { name: /Generate baseline layout/ });
+  await generate.click();
+  await page.getByText('Import a DXF part before generating a baseline layout.').waitFor();
+
+  const name = 'Navigation browser ' + randomUUID();
+  const nameField = page.getByLabel('Job name');
+  await nameField.fill(name);
+  await profile.click();
+  await home.click();
+  assert.equal(new URL(page.url()).pathname, '/index.html');
+  await page.goBack();
+  assert.equal(await nameField.inputValue(), name);
+  await page.getByText('Unsaved draft', { exact: true }).waitFor();
+
+  const upload = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: /Import Profile/ }).click();
+  await (await upload).setFiles(path.join(__dirname, '../../fixtures/dxf/rectangle.dxf'));
+  await page.getByText('Imported rectangle.dxf.').waitFor();
+  await generate.click();
+  await page.locator('#nesting-heading').getByText(/Baseline · Validated/).waitFor();
+
+  await page.getByLabel('Material grade').fill('S235');
+  await page.getByLabel('Thickness (mm)').fill('2');
+  await page.getByLabel('Part spacing (mm)').fill('3');
+  const save = page.waitForResponse((response) => response.request().method() === 'POST' &&
+    new URL(response.url()).pathname === '/api/jobs');
+  await page.getByRole('button', { name: 'Save job', exact: true }).click();
+  const job = await (await save).json();
+  await page.getByText('Saved ' + name + '.', { exact: true }).waitFor();
+  const settings = page.getByRole('link', { name: 'Solver settings', exact: true });
+  await settings.click();
+  assert.equal(new URL(page.url()).searchParams.get('job'), job.id);
+  await page.locator('#background-job').locator('option:checked').filter({ hasText: name }).waitFor({ state: 'attached' });
+  await page.goBack();
+  assert.equal(await page.getByLabel('Part spacing (mm)').inputValue(), '3');
+  await profile.click();
+  await menu.getByRole('link', { name: 'Settings' }).click();
+  assert.equal(new URL(page.url()).searchParams.get('job'), job.id);
+  const response = await page.request.get(origin + '/api/jobs/' + job.id);
+  assert.ok(response.ok());
+  assert.equal(Number((await response.json()).part_spacing_mm), 3);
+}
+
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
@@ -83,6 +176,11 @@ async function checkSampleSearch(page) {
       await checkHomepage(page);
       for (const [name, [nav, destination]] of Object.entries(navigation)) {
         await go(page, '/' + name + '.html');
+        const home = page.getByRole('link', { name: 'Offcut home', exact: true });
+        await home.click();
+        assert.equal(new URL(page.url()).pathname, '/index.html');
+        await page.goBack();
+        assert.equal(new URL(page.url()).pathname, '/' + name + '.html');
         const status = page.getByRole('button', { name: /System Status/ });
         if (width === 1440) {
           await status.click();
@@ -128,6 +226,7 @@ async function checkSampleSearch(page) {
         await page.locator(nav).locator(`a[href="${destination}.html"]`).click();
         assert.equal(new URL(page.url()).pathname, `/${destination}.html`);
       }
+      await checkWorkspace(page);
       assert.deepEqual(issues, [], 'Browser errors at ' + width + 'px');
       if (width === 1440) {
         await go(page, '/workspace.html');

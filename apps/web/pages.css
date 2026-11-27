@@ -71,3 +71,16 @@ label:has(> #background-job){min-width:0;max-width:100%}
 #background-job{max-width:100%}
 [data-preview-only]{cursor:not-allowed;opacity:.6}
 #gcode-scroll-body [hidden]{display:none!important}
+
+#local-workspace {
+  position: fixed;
+  inset: 3.5rem 1rem auto auto;
+  margin: 0;
+  min-width: 10rem;
+}
+body > header:has(#local-workspace) nav { min-width: 0; overflow-x: auto; }
+body > header:has(#local-workspace) nav a { flex: none; white-space: nowrap; padding-inline: .5rem; }
+@media (max-width: 1023px) {
+  body > header:has(#local-workspace) > div { gap: .5rem; }
+  body > header:has(#local-workspace) > div > :is(:first-child, :last-child) { flex-shrink: 0; }
+}

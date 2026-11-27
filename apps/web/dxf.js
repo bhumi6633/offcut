@@ -20,7 +20,10 @@ const formatter = new Intl.NumberFormat("en", { maximumSignificantDigits: 9 });
 let state = readImportedState();
 let pendingFile = null;
 let activeRequest = null;
-const nesting = createNesting(() => state.parts, render);
+const nesting = createNesting(() => state.parts, render, () => {
+  announce("Import a DXF part before generating a baseline layout.");
+  uploadButton.focus();
+});
 setupLayoutExport(nesting.getState);
 
 function saveParts() {
