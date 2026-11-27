@@ -50,6 +50,10 @@
       border-radius: 2px;
     }
   </style>
+<style>
+#cad-view-toolbar button[aria-pressed="true"] { background: #162030; color: #67e8f9; border-color: #22d3ee; }
+#cad-view-toolbar button:disabled { opacity: .5; cursor: not-allowed; }
+</style>
 </head>
 <body class="h-full flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500 selection:text-black">
 <!-- TOP HEADER / BRAND BAR -->
@@ -64,7 +68,6 @@
 <script>
 (function() {
   const container = document.getElementById('threejs-container-ANIMATION_38');
-  const devicePixelRatio = window.devicePixelRatio || 1;
   // Interactive 3D Sheet-Metal CAD Simulation Scene for Offcut
 const width = container.clientWidth || window.innerWidth;
 const height = container.clientHeight || window.innerHeight;
@@ -74,7 +77,17 @@ const camera = new THREE.PerspectiveCamera(45, width / height, 1, 2500);
 camera.position.set(0, 190, 430);
 camera.lookAt(0, 10, 0);
 
-const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+const presetCamera = new THREE.OrthographicCamera(-300, 300, 300, -300, 1, 2500);
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: "high-performance" });
+} catch {
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('[data-view-preset]').forEach((button) => { button.disabled = true; });
+    document.getElementById('cad-view-status').textContent = '3D views unavailable · WebGL is required';
+  });
+  return;
+}
 renderer.setSize(width, height);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -351,34 +364,79 @@ window.addEventListener('wheel', (e) => {
   targetCameraZ = Math.max(220, Math.min(650, targetCameraZ + e.deltaY * 0.3));
 }, { passive: true });
 
+const seamGuide = new THREE.Mesh(
+  new THREE.PlaneGeometry(140, 5),
+  new THREE.MeshBasicMaterial({ color: 0xa5f3fc, depthTest: false })
+);
+seamGuide.rotation.x = -Math.PI / 2;
+seamGuide.position.y = -23;
+seamGuide.visible = false;
+seamGuide.renderOrder = 1;
+masterGroup.add(seamGuide);
+
+let preset = null;
+const viewLabels = {
+  iso: 'Isometric projection',
+  ortho: 'Top-down projection',
+  seam: 'Illustrative seam · no cutting or kerf calculation',
+  exploded: 'Illustrative exploded view',
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  const toolbar = document.getElementById('cad-view-toolbar');
+  toolbar.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-view-preset]');
+    if (!button) return;
+    preset = button.dataset.viewPreset;
+    toolbar.querySelectorAll('[data-view-preset]').forEach((item) => {
+      item.setAttribute('aria-pressed', String(item === button));
+    });
+    document.getElementById('cad-view-status').textContent = viewLabels[preset];
+    const topDown = preset === 'ortho' || preset === 'seam';
+    if (topDown) presetCamera.position.set(0, 650, 0);
+    else presetCamera.position.set(430, 405, 430);
+    presetCamera.up.set(0, topDown ? 0 : 1, topDown ? -1 : 0);
+    presetCamera.lookAt(0, -25, 0);
+    masterGroup.rotation.set(0, 0, 0);
+  });
+});
+
 function onWindowResize() {
   const w = container.clientWidth || window.innerWidth;
   const h = container.clientHeight || window.innerHeight;
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
+  const aspect = w / h;
+  const halfHeight = Math.max(280, 300 / aspect);
+  presetCamera.left = -halfHeight * aspect;
+  presetCamera.right = halfHeight * aspect;
+  presetCamera.top = halfHeight;
+  presetCamera.bottom = -halfHeight;
+  presetCamera.updateProjectionMatrix();
   renderer.setSize(w, h);
 }
 window.addEventListener('resize', onWindowResize);
+onWindowResize();
 
 // Multi-mode Kinematics:
 // Mode 0: Interactive Exploded View (Inspect Seam)
 // Mode 1: 180° Inverted Zero-Kerf Interlock (100% Nest Yield)
 // Mode 2: Dynamic Live Laser Cut Path Simulation
-let currentPhase = 0;
 const clock = new THREE.Clock();
 
 function animate() {
   requestAnimationFrame(animate);
   const elapsed = clock.getElapsedTime();
 
-  // Smooth rotation interpolation
-  masterGroup.rotation.y += (targetRotY + mouseX - masterGroup.rotation.y) * 0.06;
-  masterGroup.rotation.x += (targetRotX + mouseY - masterGroup.rotation.x) * 0.06;
-  camera.position.z += (targetCameraZ - camera.position.z) * 0.08;
+  if (!preset) {
+    masterGroup.rotation.y += (targetRotY + mouseX - masterGroup.rotation.y) * 0.06;
+    masterGroup.rotation.x += (targetRotX + mouseY - masterGroup.rotation.x) * 0.06;
+    camera.position.z += (targetCameraZ - camera.position.z) * 0.08;
+  }
 
   // Cinematic Nesting Choreography
   const loopTime = elapsed * 0.6;
-  const cycle = loopTime % 8; // 8-second full choreography
+  const cycle = preset === 'exploded' ? 4.8 : preset ? 0 : loopTime % 8;
 
   if (cycle < 3.2) {
     // Interlocked Zero-Kerf state (Cyan and Amber perfectly nested)
@@ -443,6 +501,11 @@ function animate() {
     sparks.visible = true;
   }
 
+  headGroup.visible = !preset;
+  gantryRail.visible = !preset;
+  seamGuide.visible = preset === 'seam';
+  if (preset) sparks.visible = false;
+
   // Update spark physics
   if (sparks.visible) {
     const pos = sparkGeo.attributes.position.array;
@@ -471,7 +534,7 @@ function animate() {
     sparkLight.intensity = 0;
   }
 
-  renderer.render(scene, camera);
+  renderer.render(scene, preset ? presetCamera : camera);
 }
 
 animate();
@@ -493,14 +556,16 @@ animate();
 </div>
 </div>
 <!-- Top Right Floating 3D Camera Preset View Selector -->
-<div class="absolute top-4 right-6 z-20 flex items-center gap-1.5 pointer-events-auto">
-<div class="flex items-center gap-1 bg-[#0c121b]/85 border border-[#1f2a3c]/80 backdrop-blur-md p-1 rounded-lg shadow-lg text-[10px] font-mono">
+<div class="absolute top-4 left-2 right-2 sm:left-auto sm:right-6 z-20 flex flex-col items-end gap-1 pointer-events-auto">
+<div id="cad-view-toolbar" role="group" aria-label="3D view" class="flex flex-wrap items-center justify-end gap-1 bg-[#0c121b]/85 border border-[#1f2a3c]/80 backdrop-blur-md p-1 rounded-lg shadow-lg text-[10px] font-mono">
 <span class="px-2 py-0.5 text-slate-500 uppercase tracking-wider text-[9px] font-semibold border-r border-[#1f2a3c] mr-0.5">3D View</span>
-<button class="px-2 py-1 rounded bg-[#162030] hover:bg-cyan-500/20 text-cyan-300 hover:text-cyan-200 border border-cyan-500/30 hover:border-cyan-400 transition" onclick="triggerViewPreset('iso')">[Iso Top]</button>
-<button class="px-2 py-1 rounded bg-[#111722] hover:bg-[#182130] text-slate-300 hover:text-white border border-[#1f2a3c] hover:border-cyan-500/40 transition" onclick="triggerViewPreset('ortho')">[Ortho 2D]</button>
-<button class="px-2 py-1 rounded bg-[#111722] hover:bg-[#182130] text-slate-300 hover:text-white border border-[#1f2a3c] hover:border-cyan-500/40 transition" onclick="triggerViewPreset('seam')">[Zero-Kerf Seam]</button>
-<button class="px-2 py-1 rounded bg-[#111722] hover:bg-[#182130] text-amber-400 hover:text-amber-300 border border-amber-500/30 hover:border-amber-400 transition" onclick="triggerViewPreset('exploded')">[Exploded 3D]</button>
+<button class="px-2 py-1 rounded bg-[#111722] hover:bg-cyan-500/20 text-slate-300 hover:text-cyan-200 border border-[#1f2a3c] hover:border-cyan-400 transition" type="button" data-view-preset="iso" aria-pressed="false">[Iso Top]</button>
+<button class="px-2 py-1 rounded bg-[#111722] hover:bg-[#182130] text-slate-300 hover:text-white border border-[#1f2a3c] hover:border-cyan-500/40 transition" type="button" data-view-preset="ortho" aria-pressed="false">[Ortho 2D]</button>
+<button class="px-2 py-1 rounded bg-[#111722] hover:bg-[#182130] text-slate-300 hover:text-white border border-[#1f2a3c] hover:border-cyan-500/40 transition" type="button" data-view-preset="seam" aria-pressed="false" title="Illustrative seam only" aria-describedby="cad-view-note">[Zero-Kerf Seam]</button>
+<button class="px-2 py-1 rounded bg-[#111722] hover:bg-[#182130] text-amber-400 hover:text-amber-300 border border-amber-500/30 hover:border-amber-400 transition" type="button" data-view-preset="exploded" aria-pressed="false">[Exploded 3D]</button>
 </div>
+<p id="cad-view-note" class="sr-only">The seam is illustrative. It does not compute cutting paths or kerf compensation.</p>
+<p id="cad-view-status" role="status" class="rounded bg-[#0c121b]/85 px-2 py-0.5 text-[10px] font-mono text-slate-300">Animated sample · seam is illustrative</p>
 </div>
 <!-- Floating Live Laser Kinematics Readout Bar (Upper Mid / Left) -->
 <div class="hidden md:flex absolute top-14 left-6 z-20 pointer-events-auto">
@@ -933,12 +998,6 @@ animate();
         modal.firstElementChild.classList.replace('scale-95', 'scale-100');
         modal.querySelector('button')?.focus();
       }
-    }
-
-    // 3D View Preset trigger dispatcher
-    function triggerViewPreset(viewMode) {
-      // Dispatch custom event to 3D scene if listening, or trigger subtle interactive camera change
-      window.dispatchEvent(new CustomEvent('cad-view-change', { detail: { view: viewMode } }));
     }
 
     window.addEventListener('keydown', (event) => {
