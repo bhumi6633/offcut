@@ -238,3 +238,20 @@ body[data-page-view="inspector"] #remnant-inspector { grid-column: 1/-1; }
 #stock-comparison-panel h2 { scroll-margin-top: 5.5rem; }
 #stock-comparison-panel h2:focus-visible { outline: 2px solid var(--workbench-cyan); outline-offset: 3px; }
 #lineage-stocks > li + li { border-inline-start: 3px solid var(--workbench-cyan); }
+
+[data-page-group="workspace"] .result-inspector-grid[data-page-panels="inspector"] {
+  max-width: 96rem;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.result-inspector-grid > :is(#nesting-inspector, #dxf-inspector) { grid-column: 1; }
+@media (min-width: 900px) {
+  [data-page-group="workspace"] .result-inspector-grid[data-page-panels="inspector"] {
+    grid-template-columns: minmax(0, 1fr) minmax(16rem, 23rem);
+  }
+  .result-inspector-grid > .workbench-canvas { grid-column: 1; }
+  .result-inspector-grid > :is(#nesting-inspector, #dxf-inspector) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

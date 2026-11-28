@@ -90,7 +90,6 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
       (state.result.stock_region ? " · " + number.format(metrics.sheet_area_mm2) + " mm² actual stock area" : "") +
       (state.result.search_complete === false ? " · Search stopped: " + state.result.stop_reason.replaceAll("_", " ") : "");
     byId("nesting-summary").textContent = summary;
-    byId("nesting-inspector-summary").textContent = heading + " · " + summary;
   }
 
   function partName(id) {
@@ -133,7 +132,8 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
     generate.hidden = hasStock();
     byId("nesting-preview").hidden = state.cleared || (!active() && !hasStock());
     byId("nesting-inspector").hidden = !active();
-    byId("nesting-inspect-link").hidden = !active();
+    const inspectLink = byId("nesting-inspect-link");
+    if (inspectLink) inspectLink.hidden = !active();
     for (const [key, value] of Object.entries(state.sheet)) form.elements[key].value = value;
     if (state.cleared || (!active() && !hasStock())) return;
 
@@ -152,7 +152,6 @@ export function createNesting(getParts, renderWorkspace, promptImport) {
     const dimensions = number.format(sheet.width_mm) + " × " + number.format(sheet.height_mm) + " mm stock";
     const stockDescription = identity ? dimensions + " · " + identity : dimensions;
     byId("nesting-stock-details").textContent = stockDescription;
-    byId("nesting-inspector-stock").textContent = stockDescription;
     const stockOutline = result ? result.stock_region?.outline_mm : selected.geometry.outer;
     const { placements = [], unplaced = [] } = result ?? {};
     const padding = Math.max(sheet.width_mm, sheet.height_mm) * 0.05;

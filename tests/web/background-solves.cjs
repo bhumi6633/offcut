@@ -88,7 +88,8 @@ async function runWorker(operation) {
     await runWorker(operation.id);
     await card.getByRole('heading', { name: 'Validated result saved' }).waitFor();
     await card.getByRole('link', { name: 'View result' }).click();
-    await page.locator('#nesting-inspector-summary').getByText(/Validated · Saved run · 100% utilization/).waitFor();
+    await page.locator('#nesting-heading').getByText(/Validated · Saved run/).waitFor();
+    await page.locator('#nesting-summary').getByText(/100% utilization/).waitFor();
     assert.match(page.url(), /part-details\.html\?job=.*&run=/);
 
     await page.goto(settings);

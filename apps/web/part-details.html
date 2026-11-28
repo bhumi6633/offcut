@@ -237,33 +237,7 @@
 </div>
 </div>
 <!-- CENTER COLUMN: Interactive Cutting Bed & Nesting Canvas --><div class="col-span-12 lg:col-span-6 flex flex-col gap-space-md" data-page-panels="layout" data-page-hidden>
-<section id="nesting-preview" class="workbench-canvas bg-surface-container-lowest rounded shadow-inner p-space-md flex flex-col gap-space-sm" hidden>
-  <div class="flex flex-wrap justify-between items-center gap-space-sm bg-surface-container-low rounded p-space-sm">
-    <div>
-      <h2 id="nesting-heading" class="font-headline-md text-headline-md text-on-surface">Baseline · Validated</h2>
-      <p id="nesting-summary" class="text-on-surface-variant"></p>
-    </div>
-    <a id="nesting-inspect-link" class="text-secondary" href="part-details.html">Inspect placement</a>
-  </div>
-  <p id="nesting-stock-details" class="text-on-surface-variant"></p>
-  <a id="nesting-stock-lineage" class="text-secondary" href="stock.html" hidden>View stock generation history</a>
-  <svg id="nesting-outline" role="group" aria-label="Baseline sheet, CAD Y up" class="offcut-dxf-outline w-full" preserveAspectRatio="xMidYMid meet"></svg>
-  <ul id="nesting-unplaced" class="text-on-surface-variant text-body-sm"></ul>
-  <p class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Sheet coordinates · mm · Y up</p>
-</section>
-<section id="dxf-preview" class="workbench-canvas bg-surface-container-lowest rounded shadow-inner p-space-md flex flex-col gap-space-sm" hidden>
-  <div class="flex flex-wrap justify-between items-center gap-space-sm bg-surface-container-low rounded p-space-sm">
-    <div class="min-w-0">
-      <h2 class="font-headline-md text-headline-md text-on-surface">Imported DXF outline</h2>
-      <p id="dxf-preview-filename" class="break-all text-on-surface-variant"></p>
-    </div>
-    <a class="text-secondary" href="part-details.html">Part inspector</a>
-  </div>
-  <svg id="dxf-outline" role="img" aria-label="Imported part outline, CAD Y up" class="offcut-dxf-outline w-full" preserveAspectRatio="xMidYMid meet">
-    <polygon class="stroke-secondary-container fill-surface-container" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
-  </svg>
-  <p class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Local coordinates · mm · Y up</p>
-</section>
+
 <!-- Viewport Header Toolbar -->
 <div data-dxf-demo class="bg-surface-container-low px-space-md py-space-sm rounded shadow-sm flex flex-wrap items-center justify-between gap-space-sm">
 <!-- Canvas Mode Switcher -->
@@ -486,14 +460,38 @@
 </div>
 </div>
 </div>
-<!-- RIGHT COLUMN: Inspector & Yield Analysis --><div class="col-span-12 lg:col-span-3 flex flex-col gap-space-md" data-page-panels="inspector">
+<!-- RIGHT COLUMN: Inspector & Yield Analysis --><div class="col-span-12 lg:col-span-3 result-inspector-grid flex flex-col gap-space-md" data-page-panels="inspector">
+<section id="nesting-preview" class="workbench-canvas bg-surface-container-lowest rounded shadow-inner p-space-md flex flex-col gap-space-sm" hidden>
+  <div class="flex flex-wrap justify-between items-center gap-space-sm bg-surface-container-low rounded p-space-sm">
+    <div>
+      <h2 id="nesting-heading" class="font-headline-md text-headline-md text-on-surface">Baseline · Validated</h2>
+      <p id="nesting-summary" class="text-on-surface-variant"></p>
+    </div>
+  </div>
+  <p id="nesting-stock-details" class="text-on-surface-variant"></p>
+  <a id="nesting-stock-lineage" class="text-secondary" href="stock.html" hidden>View stock generation history</a>
+  <svg id="nesting-outline" role="group" aria-label="Baseline sheet, CAD Y up" class="offcut-dxf-outline w-full" preserveAspectRatio="xMidYMid meet"></svg>
+  <ul id="nesting-unplaced" class="text-on-surface-variant text-body-sm"></ul>
+  <p class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Sheet coordinates · mm · Y up</p>
+</section>
+<section id="dxf-preview" class="workbench-canvas bg-surface-container-lowest rounded shadow-inner p-space-md flex flex-col gap-space-sm" hidden>
+  <div class="flex flex-wrap justify-between items-center gap-space-sm bg-surface-container-low rounded p-space-sm">
+    <div class="min-w-0">
+      <h2 class="font-headline-md text-headline-md text-on-surface">Imported DXF outline</h2>
+      <p id="dxf-preview-filename" class="break-all text-on-surface-variant"></p>
+    </div>
+    <a class="text-secondary" href="part-details.html">Part inspector</a>
+  </div>
+  <svg id="dxf-outline" role="img" aria-label="Imported part outline, CAD Y up" class="offcut-dxf-outline w-full" preserveAspectRatio="xMidYMid meet">
+    <polygon class="stroke-secondary-container fill-surface-container" stroke-width="2" vector-effect="non-scaling-stroke"></polygon>
+  </svg>
+  <p class="font-mono-coordinate text-mono-coordinate text-on-surface-variant">Local coordinates · mm · Y up</p>
+</section>
 <section id="nesting-inspector" data-planning-panel class="bg-surface-container-low p-space-md rounded shadow-sm flex flex-col gap-space-md" hidden>
   <div class="flex items-center gap-space-xs">
     <span class="material-symbols-outlined text-secondary text-[18px]" aria-hidden="true">straighten</span>
     <h2 class="font-headline-md text-headline-md uppercase tracking-wider text-on-surface">Placement Inspector</h2>
   </div>
-  <p id="nesting-inspector-stock" class="text-on-surface-variant"></p>
-  <p id="nesting-inspector-summary" class="text-on-surface-variant"></p>
   <label id="nesting-instance-field" class="text-on-surface-variant">Placed instance
     <select id="nesting-instance" class="rounded bg-surface-container p-1"></select>
   </label>

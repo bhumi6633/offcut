@@ -85,7 +85,7 @@ const fixture = (name) => path.resolve(__dirname, '../../fixtures/dxf', name + '
     await child.getByText(/· available/).waitFor();
     assert.match(await child.getByRole('link', { name: 'Load to nest bed' }).getAttribute('href'), /workspace\.html\?stock=/);
     await child.getByRole('link', { name: 'Open source saved run' }).click();
-    await page.locator('#nesting-inspector-summary').getByText(/Validated · Saved run/).waitFor();
+    await page.locator('#nesting-heading').getByText(/Validated · Saved run/).waitFor();
     assert.match(page.url(), /part-details\.html\?job=.*&run=/);
     assert.deepEqual(errors, []);
     console.log('Passed stock registration, saved layout, read-only proposal, alignment and review, lost-response retry, consumed parent, confirmed child and source-run lineage.');

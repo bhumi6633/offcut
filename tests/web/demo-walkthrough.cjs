@@ -40,7 +40,7 @@ async function solve(page, job, revision) {
   await page.getByRole('link', { name: 'View solve operations' }).click();
   await page.reload();
   await card.getByRole('link', { name: 'View result' }).click();
-  await page.locator('#nesting-inspector-summary').getByText(/Validated · Saved run/).waitFor();
+  await page.locator('#nesting-heading').getByText(/Validated · Saved run/).waitFor();
 }
 
 async function registerSheet(page, code, grade, thickness, location, height) {
@@ -80,7 +80,7 @@ async function compareAndChoose(page, stockCode, alternative, expectedPlaced, ex
   await runnerUp.getByText(expectedPlaced + ' placed · ' + alternativeUtilization + '% utilization').waitFor();
   assert.equal(await results.count(), 2);
   await winner.getByRole('link', { name: 'Open layout' }).click();
-  await page.locator('#nesting-inspector-summary').getByText(new RegExp(expectedPlaced + ' placed')).waitFor();
+  await page.locator('#nesting-summary').getByText(new RegExp(expectedPlaced + ' placed')).waitFor();
   const link = page.url();
   const before = JSON.parse(await readFile(await downloadLayout(page, 'json'), 'utf8'));
   await page.goBack();
@@ -195,7 +195,8 @@ for row, placement in zip(rows, placements):
     await page.getByText('Saved ' + first + '.', { exact: true }).waitFor();
     const comparison = acceptance ? await compareAndChoose(page, parent, alternative, '2/2', '71.43', '66.67') : null;
     await solve(page, first, acceptance ? 2 : 1);
-    await page.locator('#nesting-inspector-summary').getByText(/Contour.*71\.428/).waitFor();
+    await page.locator('#nesting-heading').getByText(/Contour/).waitFor();
+    await page.locator('#nesting-summary').getByText(/71\.428/).waitFor();
     const savedRun = new URL(page.url()).searchParams.get('run');
     await page.goto(origin + '/workspace.html');
     await page.getByLabel('Saved job', { exact: true }).selectOption({ label: first });
@@ -254,9 +255,11 @@ for row, placement in zip(rows, placements):
     await reuse.getByText('Saved ' + second + '.', { exact: true }).waitFor();
     if (acceptance) await compareAndChoose(reuse, child, alternative, '1/1', '100', '26.67');
     await solve(reuse, second, acceptance ? 2 : 1);
-    await reuse.locator('#nesting-inspector-summary').getByText(/Contour on remnant.*100%/).waitFor();
+    await reuse.locator('#nesting-heading').getByText(/Contour on remnant/).waitFor();
+    await reuse.locator('#nesting-summary').getByText(/100%/).waitFor();
     await reuse.reload();
-    await reuse.locator('#nesting-inspector-summary').getByText(/Contour on remnant.*100%/).waitFor();
+    await reuse.locator('#nesting-heading').getByText(/Contour on remnant/).waitFor();
+    await reuse.locator('#nesting-summary').getByText(/100%/).waitFor();
 
     const files = [];
     for (const format of ['dxf', 'svg', 'json', 'csv']) {

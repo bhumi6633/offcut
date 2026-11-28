@@ -8,7 +8,7 @@ const origin = process.env.OFFCUT_URL || 'http://127.0.0.1:8000';
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   try {
-    const page = await browser.newPage({ acceptDownloads: true });
+    const page = await browser.newPage({ acceptDownloads: true, viewport: { width: 1920, height: 1080 } });
     async function post(route, data) {
       const response = await page.request.post(origin + route, { data });
       assert.ok(response.ok(), await response.text());
@@ -25,6 +25,34 @@ const origin = process.env.OFFCUT_URL || 'http://127.0.0.1:8000';
     await page.goto(origin + '/workspace.html');
     assert.equal(await button.isDisabled(), true);
     await page.goto(`${origin}/part-details.html?job=${job.id}&run=${run.id}`);
+    const canvas = page.locator('#nesting-preview');
+    const placement = page.locator('#nesting-inspector');
+    await canvas.getByText(/1\/2 placed/).waitFor();
+    assert.equal(await page.locator('main').getByText(/% utilization/).filter({ visible: true }).count(), 1);
+    const stockText = await canvas.locator('#nesting-stock-details').innerText();
+    assert.equal(await page.locator('main').getByText(stockText, { exact: true })
+      .filter({ visible: true }).count(), 1);
+    assert.equal(await placement.getByText(/utilization|mm stock/).count(), 0);
+    const svg = canvas.locator('svg');
+    const svgBox = await svg.boundingBox();
+    const placementBox = await placement.boundingBox();
+    assert.ok(svgBox.x + svgBox.width < placementBox.x);
+    assert.ok(svgBox.y + svgBox.height < 1040, 'Layout should fit above the desktop footer');
+    const instance = svg.getByRole('button', { name: 'panel.dxf · panel:1' });
+    const points = await instance.getAttribute('points');
+    const bounds = await svg.getAttribute('viewBox');
+    await instance.click();
+    assert.equal(await placement.locator('#nesting-instance').inputValue(), 'panel:1');
+    await canvas.getByRole('button', { name: 'Zoom In', exact: true }).click();
+    assert.notEqual(await svg.getAttribute('viewBox'), bounds);
+    await canvas.getByRole('button', { name: 'Fit Bed', exact: true }).click();
+    assert.equal(await svg.getAttribute('viewBox'), bounds);
+    assert.equal(await instance.getAttribute('points'), points);
+    await page.setViewportSize({ width: 390, height: 900 });
+    assert.ok(await svg.evaluate((el) => el.getBoundingClientRect().bottom) <
+      await placement.evaluate((el) => el.getBoundingClientRect().top));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.setViewportSize({ width: 1920, height: 1080 });
     await page.getByText('Saved run details', { exact: true }).click();
     await page.locator('.workbench-run-details').getByText(run.id, { exact: true }).waitFor();
     const format = page.getByLabel('Format', { exact: true });

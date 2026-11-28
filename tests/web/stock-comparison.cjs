@@ -48,7 +48,7 @@ const origin = process.env.OFFCUT_URL || 'http://127.0.0.1:8000';
     assert.deepEqual(await results.locator('h3').allTextContents(), [codes.best, codes.large, codes.small]);
     assert.equal(await page.getByLabel('Compatible sheet').inputValue(), '');
     await best.getByRole('link', { name: 'Open layout' }).click();
-    await page.locator('#nesting-inspector-summary').getByText(/2\/2 placed/).waitFor();
+    await page.locator('#nesting-summary').getByText(/2\/2 placed/).waitFor();
 
     await page.goBack();
     await open.click();

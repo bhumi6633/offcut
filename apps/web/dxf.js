@@ -18,9 +18,6 @@ const demos = document.querySelectorAll("[data-dxf-demo]");
 const outline = byId("dxf-outline");
 const empty = byId("workbench-empty");
 const onWorkspace = Boolean(empty);
-if (!onWorkspace) {
-  inspector.before(preview, byId("nesting-preview"));
-}
 const setViewBounds = installCanvasView(outline, onWorkspace ? () => {
   nesting.clearBed();
   byId("workbench-empty-heading").focus();
