@@ -6,11 +6,13 @@ I observed a laser-cutting workflow at a metal fabrication shop and became inter
 
 Offcut imports supported DXF profiles, evaluates nesting layouts, compares compatible stock, preserves saved results, and tracks confirmed remnants for reuse.
 
-![Two interlocking parts placed on a sheet in the Offcut canvas, with recorded stock and utilization above the layout](docs/images/solved-layout.webp)
+[![Two interlocking parts placed on a sheet in the Offcut canvas, with recorded stock and utilization above the layout](docs/images/solved-layout.webp)](https://github.com/bhumi6633/offcut/releases/download/offcut-demo-v4/Offcut-demo-v4.mp4)
 
 *An independently validated contour layout on synthetic 100 × 140 mm stock.*
 
-**Three-minute demo · V4** follows two synthetic jobs from DXF import through a simulated physical confirmation and reuse of the retained piece. The video is awaiting hosting. [Reproduce the two-job browser walkthrough](docs/demo-walkthrough.md)
+**[Watch the 3-minute demo](https://github.com/bhumi6633/offcut/releases/download/offcut-demo-v4/Offcut-demo-v4.mp4)** (MP4). V4 follows two synthetic jobs from DXF import through a simulated physical confirmation and reuse of the retained piece.
+
+[Reproduce the two-job browser walkthrough](docs/demo-walkthrough.md)
 
 [Run locally](#run-locally) · [Architecture](docs/architecture.md) · [Benchmarks](benchmarks/README.md) · [Verification evidence](docs/release-readiness.md)
 
