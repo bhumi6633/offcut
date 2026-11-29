@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 382" role="img" aria-labelledby="title desc">
+<title id="title">Median placed instances by algorithm</title>
+<desc id="desc">Shelf versus raw contour across the eight synthetic rectangular-stock benchmark fixtures.</desc>
+<rect width="740" height="382" rx="12" fill="#101921"/>
+<g font-family="system-ui,sans-serif" fill="#edf5f7">
+<text x="24" y="34" font-size="21" font-weight="bold">Median placed instances per fixture</text>
+<text x="24" y="60" font-size="13" fill="#bed0d8">Synthetic rectangular stock · Release · five measured trials per fixture</text>
+<rect x="24" y="77" width="12" height="10" fill="#6cddeb"/><text x="44" y="87" font-size="13">Shelf</text>
+<rect x="104" y="77" width="12" height="10" fill="#ff9b55"/><text x="124" y="87" font-size="13">Raw contour</text>
+<text x="24" y="122" font-size="15">exact tie</text>
+<rect x="166" y="106" width="76" height="9" rx="2" fill="#6cddeb"/><text x="250" y="115" font-size="12">4</text>
+<rect x="166" y="119" width="76" height="9" rx="2" fill="#ff9b55"/><text x="250" y="128" font-size="12">4</text>
+<text x="24" y="155" font-size="15">interlocking</text>
+<rect x="166" y="139" width="19" height="9" rx="2" fill="#6cddeb"/><text x="193" y="148" font-size="12">1</text>
+<rect x="166" y="152" width="38" height="9" rx="2" fill="#ff9b55"/><text x="212" y="161" font-size="12">2</text>
+<text x="24" y="188" font-size="15">rotation only</text>
+<rect x="166" y="172" width="19" height="9" rx="2" fill="#6cddeb"/><text x="193" y="181" font-size="12">1</text>
+<rect x="166" y="185" width="19" height="9" rx="2" fill="#ff9b55"/><text x="193" y="194" font-size="12">1</text>
+<text x="24" y="221" font-size="15">spacing partial</text>
+<rect x="166" y="205" width="38" height="9" rx="2" fill="#6cddeb"/><text x="212" y="214" font-size="12">2</text>
+<rect x="166" y="218" width="38" height="9" rx="2" fill="#ff9b55"/><text x="212" y="227" font-size="12">2</text>
+<text x="24" y="254" font-size="15">geometry limit</text>
+<rect x="166" y="238" width="475" height="9" rx="2" fill="#6cddeb"/><text x="649" y="247" font-size="12">25</text>
+<rect x="166" y="251" width="0" height="9" rx="2" fill="#ff9b55"/><text x="174" y="260" font-size="12">0</text>
+<text x="24" y="287" font-size="15">mixed sizes</text>
+<rect x="166" y="271" width="171" height="9" rx="2" fill="#6cddeb"/><text x="345" y="280" font-size="12">9</text>
+<rect x="166" y="284" width="152" height="9" rx="2" fill="#ff9b55"/><text x="326" y="293" font-size="12">8</text>
+<text x="24" y="320" font-size="15">oversized</text>
+<rect x="166" y="304" width="38" height="9" rx="2" fill="#6cddeb"/><text x="212" y="313" font-size="12">2</text>
+<rect x="166" y="317" width="38" height="9" rx="2" fill="#ff9b55"/><text x="212" y="326" font-size="12">2</text>
+<text x="24" y="353" font-size="15">large budget</text>
+<rect x="166" y="337" width="456" height="9" rx="2" fill="#6cddeb"/><text x="630" y="346" font-size="12">24</text>
+<rect x="166" y="350" width="209" height="9" rx="2" fill="#ff9b55"/><text x="383" y="359" font-size="12">11</text>
+</g>
+</svg>

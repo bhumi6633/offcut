@@ -2,63 +2,76 @@
 
 **Plan sheet-metal layouts. Put the leftovers back to work.**
 
-Cutting the parts is only part of the problem. The next question is what to do with the metal left behind.
+I started Offcut after watching a laser-cutting workflow at a metal fabrication shop. It made me interested in two decisions that come before and after a cut. How should the parts fit onto the sheet? And how can a usable leftover find its way into the next job?
 
-After watching a laser-cutting workflow at a fabrication shop, I became interested in both decisions: how parts fit onto a sheet, and how a usable offcut could become stock for the next job.
+Offcut connects those decisions. Nesting means arranging part outlines on stock so they fit within its edges and respect spacing. In Offcut, you can compare those arrangements, save the plan, and record the outline of a retained piece once it has been physically confirmed.
 
-I built Offcut to connect those decisions. It imports supported DXF profiles, compares how they fit on compatible stock, and preserves the plan. After a physical confirmation, the retained piece has a recorded outline and a source layout, so it can be planned around again.
+## See it in action
 
-## Watch the 3-minute demo
+[Watch the short showcase](#product-showcase) · [Watch the full three-minute workflow](#full-three-minute-workflow) · [Run locally](#run-locally)
 
-Two synthetic jobs show how a saved layout becomes a retained piece through simulated confirmation, and how that same piece becomes stock for the next job.
+### Product showcase
 
-https://github.com/user-attachments/assets/57f03a4e-fbae-48ae-b232-681d353dac77
+https://github.com/user-attachments/assets/0cc35fdc-54ff-425d-afcd-e14113426778
 
-[Download video](https://github.com/bhumi6633/offcut/releases/download/offcut-demo-v4/Offcut-demo-v4.mp4)
+![Validated canvas layout showing seven placed instances drawn from three different DXF profiles](docs/images/mixed-layout.webp)
 
-## What you can do
+*A separate synthetic job on a 300 × 170 mm sheet. The saved layout places seven of nine requested instances at 62.75% utilization.*
 
-| Capability | What it helps you decide |
-| --- | --- |
-| Import supported DXF outlines and set quantities, allowed rotations, spacing, and edge margin | Check the geometry and constraints before committing to a job. |
-| Compare shelf and contour layouts on rectangular stock | See whether fitting the actual outlines places more parts than the bounding-box baseline. |
-| Solve in the background and inspect the results | Leave the workspace while the worker runs. Inspect a placed instance or review available diagnostics for a rejected layout. |
-| Evaluate compatible sheets and remnants | Compare up to five available candidates and explicitly save the stock you choose. |
-| Confirm retained pieces and follow their lineage | Record usable stock and trace it back to the parent sheet and saved layout. |
-| Reopen saved results and export DXF, SVG, JSON, or CSV | Review a recorded layout or hand off geometry, a preview, an audit, or a placement manifest. |
+## From a DXF to a saved layout
 
-![Offcut’s canvas showing two interlocking parts placed on a sheet](docs/images/solved-layout.webp)
+### Import and configure parts
+
+Import closed DXF outlines and inspect their shape and dimensions on the canvas. Set each part’s quantity and allowed rotations, then save the job with its spacing and stock-edge margin.
+
+![DXF import preview showing the inspected profile and its dimensions](docs/images/imported-profile.webp)
+
+### Compare layouts and inspect placements
+
+Submit a job to the background worker and reopen its result when it finishes. On rectangular stock, compare the shelf baseline with contour search on the same inputs. Select a placed instance to see its position and rotation, or use the angled view to inspect the same layout from a different perspective.
+
+![Comparison of shelf baseline and contour layouts with their placed counts and utilization](docs/images/baseline-and-contour.webp)
+
+### Choose stock for the job
+
+Compare up to five available, compatible sheets or remnants, then explicitly select the stock for the job. The recommendation ranks the candidates evaluated for that job. Comparison and selection leave stock available in inventory.
+
+![Two sheet candidates both fitting the requested parts at 71.43 percent and 66.67 percent utilization](docs/images/stock-ranking.webp)
+
+### Retain a piece for later
+
+Review the nominal remainder before deciding what to keep. Confirmation records the retained outline as stock, consumes the parent record, and links the new piece to its source sheet and saved layout. [See the resulting stock lineage.](docs/images/stock-lineage.webp)
+
+![Remainder review highlighting the nominal leftover region separately from the placed parts](docs/images/nominal-remainder.webp)
+
+### Reopen and export
+
+Saved results retain their original inputs when jobs or stock change. Reopen a run to inspect the layout or export DXF geometry, an SVG preview, a JSON audit, and a CSV placement manifest. The preview and exports use the saved placement coordinates.
+
+![Saved layout placing one new part on the retained piece from the first job](docs/images/remnant-reuse.webp)
 
 ## One sheet, two jobs
 
-The first job has two interlocking parts. On a 100 × 140 mm sheet, the shelf baseline places one. Contour search fits both. The next decision is which sheet to use. Both compatible candidates fit both parts, so the 100 × 140 mm sheet ranks first among the evaluated candidates because it uses less stock area. Comparing or selecting a candidate leaves inventory available.
-
-![Stock comparison cards with both parts placed at 71.43% and 66.67% utilization](docs/images/stock-ranking.webp)
-
 | Decision | Recorded result |
 | --- | --- |
-| Shelf versus contour on 100 × 140 mm | Shelf places 1 of 2 at 45.71%. Contour places 2 of 2 at 71.43%. |
-| Compare 100 × 140 mm and 100 × 150 mm | Both place 2 of 2, at 71.43% and 66.67% respectively. |
-| Plan the next job | The first layout leaves a nominal 4,000 mm² region. The second job places one part on the recorded piece. |
+| Shelf versus contour on the same 100 × 140 mm sheet | Shelf placed **1 of 2** at **45.71%** utilization. Contour placed **2 of 2** at **71.43%**. |
+| Compare 100 × 140 mm and 100 × 150 mm stock | Both placed **2 of 2**. The smaller sheet ranked first at **71.43%** versus **66.67%**. |
+| Reuse the retained piece | Job 1 left a nominal **4,000 mm²** region. Job 2 placed **one part** on the recorded retained outline. |
 
-*These are synthetic interlocking fixtures with zero spacing and zero edge margin. Physical confirmation is simulated.*
+The example uses synthetic DXFs, zero spacing and edge margin, and simulated physical confirmation. Utilization is the placed part area divided by the stock area. [Reproduce the two-job workflow in your browser.](docs/demo-walkthrough.md)
 
-Utilization divides the area of the placed profiles by the stock area. That makes two numbers useful when comparing sheets: how many parts fit, and how much stock those parts occupy. The second job uses the retained outline as its stock boundary.
-
-The nominal remainder is a geometric estimate. The confirmation step records which piece was actually retained, marks the parent as consumed, and gives the retained piece its own stock record. The second job loads this record and solves against its outline and area.
-
-![Validated second-job layout with one part placed on the recorded 4,000 square millimetre remnant](docs/images/remnant-reuse.webp)
+### Full three-minute workflow
 
 <details>
-<summary>More screenshots</summary>
+<summary>Play the full walkthrough</summary>
 
-- [Baseline and contour layouts](docs/images/baseline-and-contour.webp)
-- [Nominal remainder before confirmation](docs/images/nominal-remainder.webp)
-- [Consumed parent and available retained piece in stock lineage](docs/images/stock-lineage.webp)
+https://github.com/user-attachments/assets/57f03a4e-fbae-48ae-b232-681d353dac77
+
+[Download the full walkthrough](https://github.com/bhumi6633/offcut/releases/download/offcut-demo-v4/Offcut-demo-v4.mp4)
 
 </details>
 
-## Under the hood
+## Engineering
 
 | Layer | Responsibility |
 | --- | --- |
@@ -77,11 +90,20 @@ flowchart LR
     API --> Check
 ```
 
-**Independent validation.** Search can stop when it reaches a budget. A separate native validator reconstructs placements against the recorded inputs and checks containment, overlap, spacing, and accounting. A partial layout can still be geometrically valid. A rejected layout stays out of saved results and exports.
+**Validate placements independently.** The native validator reconstructs each placement from the source polygon and its transform. It checks containment, overlap, spacing, and instance accounting independently of search. A budget-limited partial layout can pass validation and report its unplaced instances. Rejected layouts stay out of successful runs and exports. [Nesting and validation contracts](docs/nesting.md)
 
-**Immutable saved results.** Each run records the submitted job, stock, and solve settings. Later edits leave that snapshot intact, so reopening or exporting a historical run uses the geometry that was actually evaluated.
+**Save each run with its inputs.** A run records the submitted job, stock geometry, and solver settings. Reopening a historical run or exporting its placements uses the recorded snapshot even if the working job has changed. [Layout export contract](docs/layout-exports.md)
 
-**Durable jobs and stock lineage.** The worker claims queued work through a lease. If it stops, eligible work can be retried when the lease expires. Retained-material confirmation records parent consumption and child stock in one transaction, letting a later job trace its stock to the verified plan.
+**Keep background operations and stock history durable.** The worker claims a persisted operation with a lease, allowing eligible work to be retried after a worker interruption. Remnant confirmation records parent consumption and child stock in one database transaction. [Architecture](docs/architecture.md) · [Remnant lifecycle](docs/remnants.md)
+
+<details>
+<summary>How shelf and contour search compare on the synthetic benchmark</summary>
+
+![Benchmark figure. Contour places more parts on interlocking, ties on four fixtures, and places fewer on geometry limit, mixed sizes, and large budget.](docs/images/benchmark-placed-counts.svg)
+
+Raw contour improved the interlocking fixture. Shelf placed more on three fixtures where contour hit its geometry, evaluation, or construction limit. This figure counts placed instances before any baseline fallback, and the counts shown held across all five measured runs. These measurements use a historical Release build, with contour limited to 2,000 evaluations, 24,000 constructions, and 300 ms. [Source benchmark and revision](benchmarks/release-readiness/summary.md)
+
+</details>
 
 ## Run locally
 
@@ -103,4 +125,4 @@ Open `http://127.0.0.1:8000/` with the example settings, or use your configured 
 
 DXF import supports one closed, straight-segment modelspace polyline in ASCII DXF, in millimetres or inches. Contour search is bounded and can miss feasible placements. Offcut’s layouts and exports are for planning. Angled views change the display only. See the [DXF](docs/dxf-import.md), [nesting](docs/nesting.md), [irregular stock](docs/irregular-stock.md), and [export](docs/layout-exports.md) contracts for supported geometry and limits.
 
-[Architecture](docs/architecture.md) · [Benchmarks](benchmarks/README.md) · [CI workflow](.github/workflows/verify.yml) · [Verification evidence](docs/release-readiness.md) · [Reproduce the two-job walkthrough](docs/demo-walkthrough.md)
+[Architecture](docs/architecture.md) · [Benchmarks](benchmarks/README.md) · [CI workflow](.github/workflows/verify.yml) · [Verification evidence](docs/release-readiness.md) · [Showcase recording and fixture instructions](docs/showcase/README.md)
