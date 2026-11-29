@@ -8,15 +8,32 @@ Offcut connects those decisions. Nesting means arranging part outlines on stock 
 
 ## See it in action
 
-[Watch the short showcase](#product-showcase) · [Watch the full three-minute workflow](#full-three-minute-workflow) · [Run locally](#run-locally)
+[Explore the UI showcase](#product-showcase) · [Watch the full three-minute workflow](#full-three-minute-workflow) · [Run locally](#run-locally)
 
 ### Product showcase
 
-https://github.com/user-attachments/assets/0cc35fdc-54ff-425d-afcd-e14113426778
+Explore the layouts, exploded view, stock library, and report and toolpath previews from the new UI tour. [See the timestamped feature list.](docs/showcase/ui-features.md)
 
-![Validated canvas layout showing seven placed instances drawn from three different DXF profiles](docs/images/mixed-layout.webp)
+![A validated contour layout for the synthetic Mounting plate set, with eight instances on the sheet](docs/images/ui-contour-layout.webp)
 
-*A separate synthetic job on a 300 × 170 mm sheet. The saved layout places seven of nine requested instances at 62.75% utilization.*
+*The “Mounting plate set” uses three imported profiles. Contour search placed all eight requested instances at 65.55% utilization in the recorded run.*
+
+<details>
+<summary>Explore the visual gallery</summary>
+
+![Homepage’s cyan and amber sheet layers separated in the exploded view](docs/images/ui-exploded-preview.webp)
+
+*Illustrative preview of the homepage’s exploded view.*
+
+![Monthly chart with cyan reclaimed-stock bars and an orange example value line](docs/images/ui-report-preview.webp)
+
+*Illustrative reports screen with fixed sample values.*
+
+![Sample toolpath drawing with labeled geometry and rapid-travel traces](docs/images/ui-toolpath-preview.webp)
+
+*Illustrative toolpath drawing. Its rapid-travel layer can be toggled.*
+
+</details>
 
 ## From a DXF to a saved layout
 
@@ -36,19 +53,21 @@ Submit a job to the background worker and reopen its result when it finishes. On
 
 Compare up to five available, compatible sheets or remnants, then explicitly select the stock for the job. The recommendation ranks the candidates evaluated for that job. Comparison and selection leave stock available in inventory.
 
-![Two sheet candidates both fitting the requested parts at 71.43 percent and 66.67 percent utilization](docs/images/stock-ranking.webp)
+![Stock library cards with sheet and irregular remnant thumbnails, dimensions, and material grades](docs/images/ui-stock-library.webp)
+
+[See the showcase stock ranking.](docs/images/ui-stock-ranking.webp) The largest candidate ranked first because it was the only one to place all nine requested parts.
 
 ### Retain a piece for later
 
-Review the nominal remainder before deciding what to keep. Confirmation records the retained outline as stock, consumes the parent record, and links the new piece to its source sheet and saved layout. [See the resulting stock lineage.](docs/images/stock-lineage.webp)
+Review the nominal remainder before deciding what to keep. Confirmation records the retained outline as stock, consumes the parent record, and links the new piece to its source sheet and saved layout. [See the resulting stock lineage.](docs/images/ui-stock-lineage.webp)
 
-![Remainder review highlighting the nominal leftover region separately from the placed parts](docs/images/nominal-remainder.webp)
+![Remainder review highlighting the nominal leftover region separately from the placed parts](docs/images/ui-nominal-remainder.webp)
 
 ### Reopen and export
 
 Saved results retain their original inputs when jobs or stock change. Reopen a run to inspect the layout or export DXF geometry, an SVG preview, a JSON audit, and a CSV placement manifest. The preview and exports use the saved placement coordinates.
 
-![Saved layout placing one new part on the retained piece from the first job](docs/images/remnant-reuse.webp)
+![Saved layout placing one new part on the retained piece from the first job](docs/images/ui-remnant-reuse.webp)
 
 ## One sheet, two jobs
 
