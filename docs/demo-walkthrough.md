@@ -4,7 +4,7 @@ On a synthetic sheet, compare a shelf layout with a contour layout that fits bot
 
 ## Start Offcut
 
-Use the [local quickstart](../README.md#run-locally) and start the [background worker](../README.md#run-background-solves) with the same database URL as the API. Confirm `curl -fsS http://127.0.0.1:8000/ready` succeeds, then open the local homepage. For a container setup, use the [Compose runbook](container-demo.md) through the API and worker startup commands. Use a dedicated demo database before simulating a cut.
+Use the [local quickstart](../README.md#run-locally) and start the [background worker](architecture.md#run-background-solves) with the same database URL as the API. Confirm `curl -fsS http://127.0.0.1:8000/ready` succeeds, then open the local homepage. For a container setup, use the [Compose runbook](container-demo.md) through the API and worker startup commands. Use a dedicated demo database before simulating a cut.
 
 ## Sample inputs
 

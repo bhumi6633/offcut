@@ -26,3 +26,31 @@ uv --version
 cmake --version
 c++ --version
 ```
+
+## Run the app on the host
+
+Install Python 3.12, uv, CMake 3.20+, and a C++20 compiler. With the example `.env`, start PostgreSQL through Compose or point `OFFCUT_DATABASE_URL` to your own local PostgreSQL database. From the repository root:
+
+```sh
+test -f .env || cp .env.example .env
+set -a
+. ./.env
+set +a
+docker compose up -d --wait postgres
+uv --directory apps/api sync --locked
+uv --directory apps/api run --locked alembic upgrade head
+uv --directory apps/api run --locked python -m uvicorn offcut_api.web:app --host 127.0.0.1 --port 8000
+```
+
+## Run background solves
+
+In a second terminal, export the same `.env` from the repository root and start the worker. The Compose route already starts it.
+
+```sh
+set -a
+. ./.env
+set +a
+uv --directory apps/api run --locked python -m offcut_api.worker --concurrency 1
+```
+
+Stop the host API and worker with Ctrl-C in their terminals. Stop the Compose database with `docker compose stop` to keep its saved data.
