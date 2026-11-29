@@ -8,20 +8,13 @@ After watching a laser-cutting workflow at a fabrication shop, I became interest
 
 I built Offcut to connect those decisions. It imports supported DXF profiles, compares how they fit on compatible stock, and preserves the plan. After a physical confirmation, the retained piece has a recorded outline and a source layout, so it can be planned around again.
 
-## Demo
-
-[![Offcut’s canvas showing two interlocking parts placed on a sheet](docs/images/solved-layout.webp)](https://github.com/bhumi6633/offcut/issues/2)
-
-**[Watch the 3-minute demo](https://github.com/bhumi6633/offcut/issues/2)** · [Download video](https://github.com/bhumi6633/offcut/releases/download/offcut-demo-v4/Offcut-demo-v4.mp4)
+## Watch the 3-minute demo
 
 Two synthetic jobs show how a saved layout becomes a retained piece through simulated confirmation, and how that same piece becomes stock for the next job.
 
-<details>
-<summary>Play on this page</summary>
-
 https://github.com/user-attachments/assets/57f03a4e-fbae-48ae-b232-681d353dac77
 
-</details>
+[Download video](https://github.com/bhumi6633/offcut/releases/download/offcut-demo-v4/Offcut-demo-v4.mp4)
 
 ## What you can do
 
@@ -33,6 +26,8 @@ https://github.com/user-attachments/assets/57f03a4e-fbae-48ae-b232-681d353dac77
 | Evaluate compatible sheets and remnants | Compare up to five available candidates and explicitly save the stock you choose. |
 | Confirm retained pieces and follow their lineage | Record usable stock and trace it back to the parent sheet and saved layout. |
 | Reopen saved results and export DXF, SVG, JSON, or CSV | Review a recorded layout or hand off geometry, a preview, an audit, or a placement manifest. |
+
+![Offcut’s canvas showing two interlocking parts placed on a sheet](docs/images/solved-layout.webp)
 
 ## One sheet, two jobs
 
