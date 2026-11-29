@@ -8,11 +8,15 @@ Offcut connects those decisions. Nesting means arranging part outlines on stock 
 
 ## See it in action
 
-[Explore the UI showcase](#product-showcase) · [Watch the full three-minute workflow](#full-three-minute-workflow) · [Run locally](#run-locally)
+[Watch the 87-second UI showcase](#product-showcase) · [Watch the full three-minute workflow](#full-three-minute-workflow) · [Run locally](#run-locally)
 
 ### Product showcase
 
-Explore the layouts, exploded view, stock library, and report and toolpath previews from the new UI tour. [See the timestamped feature list.](docs/showcase/ui-features.md)
+See the exploded 3D view, real solver layouts, stock ranking, and illustrative report and toolpath previews.
+
+https://github.com/user-attachments/assets/4b3004ce-a00c-4cfb-b22f-a9c6a406a81f
+
+ [See the timestamped feature list.](docs/showcase/ui-features.md)
 
 ![A validated contour layout for the synthetic Mounting plate set, with eight instances on the sheet](docs/images/ui-contour-layout.webp)
 
