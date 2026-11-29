@@ -48,6 +48,8 @@ The first job has two interlocking parts. On a 100 × 140 mm sheet, the shelf ba
 
 *These are synthetic interlocking fixtures with zero spacing and zero edge margin. Physical confirmation is simulated.*
 
+Utilization divides the area of the placed profiles by the stock area. That makes two numbers useful when comparing sheets: how many parts fit, and how much stock those parts occupy. The second job uses the retained outline as its stock boundary.
+
 The nominal remainder is a geometric estimate. The confirmation step records which piece was actually retained, marks the parent as consumed, and gives the retained piece its own stock record. The second job loads this record and solves against its outline and area.
 
 ![Validated second-job layout with one part placed on the recorded 4,000 square millimetre remnant](docs/images/remnant-reuse.webp)
